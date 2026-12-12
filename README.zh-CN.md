@@ -20,19 +20,28 @@ Apple Silicon、macOS 27.2 或更高版本可直接下载免编译包。[下载 
 3. 在 Veyra 选好采集卡的音视频源，按 ⌘⇧F 全屏。在同一局域网的手机上打开 Moonlight，添加 Mac；首次使用时，在 Mac 浏览器中打开 `https://localhost:47990` 建立管理账号并批准手机显示的四位 PIN。手柄连手机，打开 `PS5 HDMI` 开始游玩。
 4. 用完双击 `停止串流.command`。本包使用本地临时签名。首次打开如被 macOS 拦截，可在核对下载来源后使用系统「隐私与安全性」中针对此项目的「仍要打开」。
 
-### 在家用 Wi-Fi，外出用 IPv6
+### 局域网与外网串流
 
 **在家玩**　让手机和 Mac 接入同一局域网，在 Moonlight 里添加 **Mac 的局域网 IP**。PS5 与 Mac 之间的配对和手柄回传也走局域网。在家使用无需设置域名或路由器公网入站规则。
 
-**外出玩**　如果 Mac 有公网可路由的 IPv6，手机的移动网络也有 IPv6，可以在 Moonlight 里手动添加 Mac 的公网 IPv6 或专用串流域名。地址会变时，可让 ddns-go 将域名的 AAAA 更新为 **Mac 当前有效的全局 IPv6**。使用 Cloudflare 时，将这个主机名设为 **仅 DNS（灰云）**。ddns-go 负责更新地址，手机通过 TCP 和 UDP 直连 Mac；普通网站的 HTTP 反向代理只能处理其中的网页流量。已有网站或反代可继续使用自己的主机名。
+**外出玩，先看家里的公网 IPv4。** 如果家用路由器有可从外网入站的公网 IPv4，建议先走 IPv4。在路由器上给 Mac 预留固定的局域网 IPv4，把下表的端口按协议转发到这台 Mac。手机关闭 Wi-Fi，在 Moonlight 中手动添加家里的公网 IPv4。若公网地址会变，可让 ddns-go 更新串流域名的 **A 记录**，以后在手机上填域名即可。
 
-路由器的 IPv6 入站规则只放行到串流 Mac。此版本默认使用 TCP 47984、47989、48010 和 UDP 47998–48000。若调整过 Sunshine 基准端口，请按实际配置换算。Sunshine 管理端 47990 和 ddns-go 管理端仅供本机管理。[ddns-go](https://github.com/jeessy2/ddns-go) · [Cloudflare DNS](https://developers.cloudflare.com/dns/proxy-status/) · [Sunshine port mappings](https://github.com/SunshineStream/Sunshine/blob/17f39afe6aa9d48ad3d977e99d6462a20236e592/src/upnp.cpp)
+**遇到上级路由或运营商 NAT 时**，先比较路由器的 WAN IPv4 和家宽实际出口 IPv4。WAN 是私网地址、落在运营商共享地址段 `100.64.0.0/10`，或两者不一致时，检查上一级光猫或路由器。若公网 IPv4 在自家光猫，可在两级设备完成转发；若公网入口由运营商控制（CGNAT），单改家用路由器不能建立入站映射，可向运营商申请公网 IPv4，或使用下方 IPv6 路线。[共享地址段说明](https://www.rfc-editor.org/rfc/rfc6598)
+
+**公网 IPv6 可直连时**，确认 Mac 有当前有效的全局 IPv6，外出的手机网络也能访问 IPv6。在路由器的 IPv6 防火墙中放行到这台 Mac，手机添加 Mac 的公网 IPv6；动态地址用 ddns-go 更新域名的 **AAAA 记录**。两条路线都通时，分别用地址在移动网络实测，选连接稳定、延迟和丢帧较低的一条。
+
+| 本版本默认入站端口 | 目标 |
+| --- | --- |
+| TCP 47984、47989、48010 | 串流 Mac |
+| UDP 47998–48000 | 串流 Mac |
+
+调整过 Sunshine 基准端口时按实际配置换算。Sunshine 管理端 47990 和 ddns-go 管理端仅留本机。ddns-go 负责更新 DNS，串流的 TCP 和 UDP 由手机直连家庭网络。使用 Cloudflare 时，串流主机名选 **仅 DNS（灰云）**；已有网站可继续使用单独的反代域名。[ddns-go](https://github.com/jeessy2/ddns-go) · [Cloudflare DNS](https://developers.cloudflare.com/dns/proxy-status/) · [Sunshine port mappings](https://github.com/SunshineStream/Sunshine/blob/17f39afe6aa9d48ad3d977e99d6462a20236e592/src/upnp.cpp)
 
 ### 可以直接复制给 Mac 上的 AI 助手
 
 > 请帮我在这台 Mac 上配置 https://github.com/Swor-dart/ps5-moonlight-macos ，目标是在手机 Moonlight 里打开 PS5 HDMI 并用手柄玩。先看 README.zh-CN.md，检查 Mac 芯片、系统版本，以及项目目录有没有可用的 build/Veyra.app 和 sunshine-ps5/Sunshine.app。优先使用 Releases 中的 macOS arm64 玩家包；只有我选择源码构建时，才按固定版本在独立目录构建，核对两个 App 的签名、包内动态库和 ps5-pair，运行离线手柄测试。保留已有设置和配对。需要授权或输入配对信息时，一次只告诉我一个本机操作，账号 ID 和 PIN 由我在本机输入。准备好后带我用开始串流.command 启动，在同一局域网连接，直到手机有画面、声音且手柄能控制 PS5。若卡住，请告诉我具体卡在哪一步。
 
-> 如果我还要在外面玩，请先确认局域网已经出画、有声、手柄可控，再检查 Mac 有线或无线接口上的首选、非临时全局 IPv6，以及手机移动网络是否支持 IPv6。若要用域名，核对 ddns-go 或现有 DDNS 更新的 AAAA 是否指向这台 Mac；若地址已弃用或候选不唯一，先查清再更新。检查权威 DNS 与公共解析结果、Cloudflare 的仅 DNS 状态、路由器和 Mac 生效的 TCP/UDP 规则。在改 DNS 或防火墙前说明具体记录、目标设备和端口，让我确认。最后让我关闭手机 Wi-Fi，用移动数据实测音画与手柄；前缀变化后再核对 AAAA 和规则的目标地址。
+> 若要外出玩，先验收局域网音画和手柄。先检查路由器 WAN IPv4、实际出口 IPv4 和上级 NAT；公网 IPv4 可入站时，确认 Mac 的局域网地址预留、TCP/UDP 端口转发和域名 A 记录。若用 IPv6，检查手机网络、Mac 的首选非临时全局地址、AAAA 和指向 Mac 的防火墙规则。使用域名时核对权威与公共 DNS，只发布已验证可用的地址族。变更 DNS 或防火墙前告诉我具体目标、端口和协议，让我确认。最后让我关闭手机 Wi-Fi，用实际地址和域名分别测试；双栈可用时比较两条路线的稳定性、延迟和丢帧。换址后复核记录及规则目标。
 
 ## 这套集成做了什么
 
