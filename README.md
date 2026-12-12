@@ -13,11 +13,16 @@ Controller input  Bluetooth controller → phone / Moonlight → Sunshine → li
 
 Install Moonlight on your phone. Use the App Store for iPhone or Google Play for Android. [App Store](https://apps.apple.com/app/id1000551566) · [Google Play](https://play.google.com/store/apps/details?id=com.limelight)
 
-The v0.1.0 Mac host is distributed as source. Build the custom Sunshine and Veyra apps once, then double-click `开始串流.command` to start a session. If you already have a complete runtime bundle for this project, use the launcher in that folder.
+For Apple Silicon running macOS 27.2 or later, download the prebuilt host. [Download the Mac player ZIP](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.1/PS5-Moonlight-macOS-arm64.zip)
+
+1. Extract the entire ZIP, move the folder to its permanent location and double-click `开始串流.command` (Start). Grant Sunshine screen and system audio recording access and Veyra camera and microphone access. Use the included stop and start commands if a permission change requires a restart.
+2. For a new console pairing, double-click `配对PS5.command` (Pair PS5). Enter the console’s LAN IPv4 address, your PSN account ID (eight little-endian bytes in Base64) and the eight-digit code under Settings → System → Remote Play → Link Device. Existing pairings can be reused.
+3. Select the capture card’s video and audio sources in Veyra and press ⌘⇧F. In Moonlight on the same LAN, add the Mac. On first use, open `https://localhost:47990` on the Mac, create the local admin account and approve the phone’s four-digit PIN. Pair the controller with the phone and open `PS5 HDMI`.
+4. Double-click `停止串流.command` (Stop) when finished. The apps are ad-hoc signed. If macOS blocks the first launch, verify the download source and use the system’s per-item Open Anyway option in Privacy & Security.
 
 ### Paste this into an AI assistant on your Mac
 
-> Help me set up https://github.com/Swor-dart/ps5-moonlight-macos so I can open PS5 HDMI in Moonlight on my phone and play with a controller. Read README.md and BUILD.md. Check the Mac architecture, build tools and whether the project folder already contains working copies of build/Veyra.app and sunshine-ps5/Sunshine.app. For a source download, build the pinned revisions in separate directories, verify both app signatures, bundled libraries and ps5-pair, and run the offline controller test. Preserve existing settings and pairings. When permissions or pairing details are needed, give me one local action at a time. I will enter my account ID and PIN locally. Help me start the host with 开始串流.command and connect on the same LAN. Verify that the phone receives picture and sound and the controller operates the PS5. If a step fails, tell me exactly where.
+> Help me set up https://github.com/Swor-dart/ps5-moonlight-macos so I can open PS5 HDMI in Moonlight on my phone and play with a controller. Read README.md and BUILD.md. Check the Mac architecture, build tools and whether the project folder already contains working copies of build/Veyra.app and sunshine-ps5/Sunshine.app. Prefer the prebuilt macOS arm64 ZIP in Releases. If I choose a source build, build the pinned revisions in separate directories, verify both app signatures, bundled libraries and ps5-pair, and run the offline controller test. Preserve existing settings and pairings. When permissions or pairing details are needed, give me one local action at a time. I will enter my account ID and PIN locally. Help me start the host with 开始串流.command and connect on the same LAN. Verify that the phone receives picture and sound and the controller operates the PS5. If a step fails, tell me exactly where.
 
 ## What the integration adds
 
@@ -32,14 +37,11 @@ Veyra previews the capture feed and optionally processes the image. Sunshine enc
 
 The backend supports one console, one player and one controller. Touchpad clicks work. Swipes, motion input, rumble and adaptive trigger feedback are unimplemented.
 
-## Getting started
+[Runtime libraries, licenses and corresponding source](BINARY-SOURCES.md)
 
-This is a source-and-patches distribution. You need a macOS-compatible HDMI video and audio capture card, an Apple Silicon Mac, a PS5 with Remote Play enabled, and a phone running Moonlight with a compatible controller. Build the two apps from the pinned revisions first. [Build notes and offline test](BUILD.md)
+## Building from source
 
-1. Grant camera and microphone access to Veyra and screen and system audio recording access to Sunshine.
-2. Pair the PS5 locally in Terminal using the built `ps5-pair` tool. Double-click `开始串流.command` in the project root, add the Mac in Moonlight and approve the client pairing in Sunshine's local web interface.
-3. Select the capture card's video and audio sources in Veyra. Press ⌘⇧F on the display Sunshine captures. Other windows and notifications on that display are visible in the stream.
-4. Connect the controller to the phone and open `PS5 HDMI` in Moonlight. Run `./停止串流.command` to stop. If you already use Sunshine, check that your active app list contains this entry. The launcher installs the sample only when the list is missing.
+To develop or modify the patches, build the pinned revisions. [Build notes and offline test](BUILD.md)
 
 ## Image quality
 

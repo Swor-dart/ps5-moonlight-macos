@@ -13,11 +13,16 @@
 
 手机安装 Moonlight，iPhone 选 App Store，Android 选 Google Play。 [App Store](https://apps.apple.com/app/id1000551566) · [Google Play](https://play.google.com/store/apps/details?id=com.limelight)
 
-Mac 端的 v0.1.0 提供源码。首次安装需要先构建定制 Sunshine 和 Veyra，构建完成后双击 `开始串流.command` 即可日常启动。如果已有本项目配套的完整运行包，可在该目录直接使用启动入口。
+Apple Silicon、macOS 27.2 或更高版本可直接下载免编译包。[下载 Mac 玩家包](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.1/PS5-Moonlight-macOS-arm64.zip)
+
+1. 完整解压 ZIP，把整个文件夹移到想长期使用的位置。双击 `开始串流.command`。根据系统提示，为 Sunshine 开启屏幕与系统音频录制，为 Veyra 开启相机和麦克风。授权后如需重启，使用同目录的停止和开始入口。
+2. 首次连接时，双击 `配对PS5.command`。按终端提示输入 PS5 的局域网 IPv4 地址、PSN account ID（8 字节小端 Base64）和主机「设置 → 系统 → 远程游玩 → 关联设备」显示的八位码。已有配对可跳过。
+3. 在 Veyra 选好采集卡的音视频源，按 ⌘⇧F 全屏。在同一局域网的手机上打开 Moonlight，添加 Mac；首次使用时，在 Mac 浏览器中打开 `https://localhost:47990` 建立管理账号并批准手机显示的四位 PIN。手柄连手机，打开 `PS5 HDMI` 开始游玩。
+4. 用完双击 `停止串流.command`。本包使用本地临时签名。首次打开如被 macOS 拦截，可在核对下载来源后使用系统「隐私与安全性」中针对此项目的「仍要打开」。
 
 ### 可以直接复制给 Mac 上的 AI 助手
 
-> 请帮我在这台 Mac 上配置 https://github.com/Swor-dart/ps5-moonlight-macos ，目标是在手机 Moonlight 里打开 PS5 HDMI 并用手柄玩。先看 README.zh-CN.md 和 BUILD.md，检查 Mac 芯片、工具链，以及项目目录有没有可用的 build/Veyra.app 和 sunshine-ps5/Sunshine.app。如果下载的是源码，请按固定版本在独立目录构建，核对两个 App 的签名、包内动态库和 ps5-pair，运行离线手柄测试。保留已有设置和配对。需要授权或输入配对信息时，一次只告诉我一个本机操作，账号 ID 和 PIN 由我在本机输入。准备好后带我用开始串流.command 启动，在同一局域网连接，直到手机有画面、声音且手柄能控制 PS5。若卡住，请告诉我具体卡在哪一步。
+> 请帮我在这台 Mac 上配置 https://github.com/Swor-dart/ps5-moonlight-macos ，目标是在手机 Moonlight 里打开 PS5 HDMI 并用手柄玩。先看 README.zh-CN.md 和 BUILD.md，检查 Mac 芯片、工具链，以及项目目录有没有可用的 build/Veyra.app 和 sunshine-ps5/Sunshine.app。优先使用 Releases 中的 macOS arm64 玩家包；只有我选择源码构建时，才按固定版本在独立目录构建，核对两个 App 的签名、包内动态库和 ps5-pair，运行离线手柄测试。保留已有设置和配对。需要授权或输入配对信息时，一次只告诉我一个本机操作，账号 ID 和 PIN 由我在本机输入。准备好后带我用开始串流.command 启动，在同一局域网连接，直到手机有画面、声音且手柄能控制 PS5。若卡住，请告诉我具体卡在哪一步。
 
 ## 这套集成做了什么
 
@@ -32,14 +37,11 @@ Veyra 负责采集预览和可选的画质处理，Sunshine 负责编码显示�
 
 支持一台主机、一名玩家和一个手柄。触摸板支持点击。滑动、陀螺仪、震动和自适应扳机反馈尚未接入。
 
-## 如何使用
+[玩家包动态库、许可证和对应源码](BINARY-SOURCES.md)
 
-这是源码与补丁版本。准备支持 macOS 的 HDMI 音视频采集卡、Apple Silicon Mac、已启用远程游玩的 PS5，以及安装 Moonlight 的手机 和兼容手柄。先按构建说明取得固定版本并生成两个 App。[构建与离线测试](BUILD.md)
+## 从源码构建
 
-1. 在 Mac 上给 Veyra 授予相机和麦克风权限，给 Sunshine 授予屏幕与系统音频录制权限。
-2. 用构建出的 `ps5-pair` 在本机终端配对 PS5。双击根目录的 `开始串流.command` 后，在 Moonlight 中添加 Mac，并在 Sunshine 本机管理界面完成客户端配对。
-3. 在 Veyra 选择采集卡的视频源和音频源，用 ⌘⇧F 在 Sunshine 采集的显示器上全屏。Sunshine 会把这块屏幕上的其他窗口和通知也传给客户端。
-4. 将手柄连到手机，在 Moonlight 打开 `PS5 HDMI`。结束时运行 `./停止串流.command`。现有 Sunshine 用户请先确认自己的应用列表含有该入口，启动脚本只在列表缺失时安装样例。
+自行开发或修改补丁时，请使用固定版本。[构建与离线测试](BUILD.md)
 
 ## 画质
 
