@@ -1,0 +1,9 @@
+{
+  "env": {},
+  "apps": [
+    {
+      "name": "PS5 HDMI",
+      "image-path": "desktop.png"
+    }
+  ]
+}

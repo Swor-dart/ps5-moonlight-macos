@@ -1,0 +1,214 @@
+--- a/src/platform/virtualhid_input.cpp
++++ b/src/platform/virtualhid_input.cpp
+@@ -25,6 +25,11 @@
+ #include "src/config.h"
+ #include "src/logging.h"
+ #include "virtualhid_input.h"
++#ifdef SUNSHINE_PS5_INPUT
++#include "ps5_session.hpp"
++#include "ps5_gamepad.hpp"
++#endif
++
+ 
+ using namespace std::literals;
+ 
+@@ -1223,30 +1228,57 @@
+ 
+ #ifndef _WIN32
+   int alloc_gamepad(input_t &input, const gamepad_id_t &id, const gamepad_arrival_t &metadata, feedback_queue_t feedback_queue) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") return ps5_input::attach(id.globalIndex);
++#endif
+     return virtualhid::alloc_gamepad(virtualhid::get_input_context(input), id, metadata, std::move(feedback_queue));
+   }
+ 
+   int rebind_gamepad(input_t &input, const gamepad_id_t &id, feedback_queue_t feedback_queue) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") return ps5_input::attach(id.globalIndex);
++#endif
+     return virtualhid::rebind_gamepad(virtualhid::get_input_context(input), id, std::move(feedback_queue));
+   }
+ 
+   void free_gamepad(input_t &input, int nr) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (ps5_input::owns(nr)) {
++      ps5_input::detach(nr);
++      return;
++    }
++#endif
+     virtualhid::free_gamepad(virtualhid::get_input_context(input), nr);
+   }
+ 
+   void gamepad_update(input_t &input, int nr, const gamepad_state_t &gamepad_state) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") {
++      ps5_input::submit(nr, ps5_input::from_sunshine(gamepad_state));
++      return;
++    }
++#endif
+     virtualhid::gamepad_update(virtualhid::get_input_context(input), nr, gamepad_state);
+   }
+ 
+   void gamepad_touch(input_t &input, const gamepad_touch_t &touch) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") return;
++#endif
+     virtualhid::gamepad_touch(virtualhid::get_input_context(input), touch);
+   }
+ 
+   void gamepad_motion(input_t &input, const gamepad_motion_t &motion) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") return;
++#endif
+     virtualhid::gamepad_motion(virtualhid::get_input_context(input), motion);
+   }
+ 
+   void gamepad_battery(input_t &input, const gamepad_battery_t &battery) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") return;
++#endif
+     virtualhid::gamepad_battery(virtualhid::get_input_context(input), battery);
+   }
+ #endif
+--- a/src/platform/macos/input.cpp
++++ b/src/platform/macos/input.cpp
+@@ -40,7 +40,11 @@
+     }
+ 
+     const auto &capabilities = runtime->capabilities();
+-    if (config::input.gamepad_driver != config::GAMEPAD_DRIVER_NONE && capabilities.supports_gamepad && lvh::get_license_status().license.licensed() && virtualhid::configured_gamepad_supports_controller_extensions()) {
++    if (
++#ifdef SUNSHINE_PS5_INPUT
++        config::input.gamepad_driver != "ps5" &&
++#endif
++        config::input.gamepad_driver != config::GAMEPAD_DRIVER_NONE && capabilities.supports_gamepad && lvh::get_license_status().license.licensed() && virtualhid::configured_gamepad_supports_controller_extensions()) {
+       caps |= platform_caps::controller_touch;
+     }
+     if (config::input.native_pen_touch && (capabilities.supports_touchscreen || capabilities.supports_pen_tablet)) {
+@@ -52,6 +56,12 @@
+ 
+   std::vector<supported_gamepad_t> &supported_gamepads(input_t *input) {
+     static std::vector<supported_gamepad_t> gamepads;
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") {
++      gamepads = {{"auto", true, {}}, {"ps5", true, {}}};
++      return gamepads;
++    }
++#endif
+     if (!input || !input->get()) {
+       gamepads = virtualhid::static_supported_gamepads();
+       return gamepads;
+--- a/src/config.cpp
++++ b/src/config.cpp
+@@ -1904,6 +1904,9 @@
+                                                                         GAMEPAD_DRIVER_ALL,
+                                                                         GAMEPAD_DRIVER_VIRTUALHID,
+                                                                         GAMEPAD_DRIVER_VIGEMBUS,
++#ifdef SUNSHINE_PS5_INPUT
++                                                                        "ps5",
++#endif
+                                                                         GAMEPAD_DRIVER_NONE,
+                                                                       });
+     string_restricted_f(vars, "gamepad"s, input.gamepad, get_supported_gamepad_options());
+--- a/src/input.cpp
++++ b/src/input.cpp
+@@ -1703,6 +1703,13 @@
+       }
+     } else if (!(packet->activeGamepadMask & (1 << packet->controllerNumber)) && gamepad.id >= 0) {
+       // If this is the final event for a gamepad being removed, free the gamepad and return.
++#ifdef SUNSHINE_PS5_INPUT
++      if (config::input.gamepad_driver == "ps5" && gamepad.back_timeout_id) {
++        task_pool.cancel(gamepad.back_timeout_id);
++        gamepad.back_timeout_id = nullptr;
++        gamepad.back_button_state = button_state_e::NONE;
++      }
++#endif
+       ::input::free_gamepad(platf_input, gamepad.id);
+       gamepad.id = -1;
+       return;
+@@ -2373,6 +2380,12 @@
+    * @param input Retained stream input state to neutralize.
+    */
+   void reset_gamepads(const std::shared_ptr<input_t> &input) {
++#ifdef SUNSHINE_PS5_INPUT
++    if (config::input.gamepad_driver == "ps5") {
++      destroy_gamepads(input);
++      return;
++    }
++#endif
+     for (int client_index = 0; client_index < input->gamepads.size(); ++client_index) {
+       auto &gamepad = input->gamepads[client_index];
+       if (gamepad.back_timeout_id) {
+--- a/cmake/targets/common.cmake
++++ b/cmake/targets/common.cmake
+@@ -27,6 +27,27 @@
+ 
+ target_link_libraries(sunshine ${SUNSHINE_EXTERNAL_LIBRARIES} ${EXTRA_LIBS})
+ target_compile_definitions(sunshine PUBLIC ${SUNSHINE_DEFINITIONS})
++
++# Point at this project's sunshine-ps5 directory to enable the macOS backend.
++if(APPLE AND SUNSHINE_PS5_MODULE_DIR)
++    find_path(CHIAKI_INCLUDE_DIR chiaki/session.h REQUIRED)
++    find_library(CHIAKI_LIBRARY NAMES chiaki chiaki-lib REQUIRED)
++    if(NOT CHIAKI_LIBRARY MATCHES "[.]dylib$")
++        message(FATAL_ERROR "Use the shared macOS build of libchiaki and its matching headers")
++    endif()
++    get_filename_component(CHIAKI_LIBRARY_DIR "${CHIAKI_LIBRARY}" DIRECTORY)
++    find_path(CHIAKI_CONFIG_INCLUDE_DIR chiaki/config.h
++              HINTS "${CHIAKI_LIBRARY_DIR}/include" "${CHIAKI_INCLUDE_DIR}" REQUIRED)
++    add_executable(ps5-pair "${SUNSHINE_PS5_MODULE_DIR}/pair.cpp")
++    target_compile_features(ps5-pair PRIVATE cxx_std_17)
++    target_include_directories(ps5-pair PRIVATE "${CHIAKI_INCLUDE_DIR}" "${CHIAKI_CONFIG_INCLUDE_DIR}")
++    target_link_libraries(ps5-pair PRIVATE "${CHIAKI_LIBRARY}")
++    target_sources(sunshine PRIVATE "${SUNSHINE_PS5_MODULE_DIR}/ps5_session.cpp" "${SUNSHINE_PS5_MODULE_DIR}/ps5_wake.cpp")
++    target_include_directories(sunshine PRIVATE "${SUNSHINE_PS5_MODULE_DIR}"
++                               "${CHIAKI_INCLUDE_DIR}" "${CHIAKI_CONFIG_INCLUDE_DIR}")
++    target_compile_definitions(sunshine PRIVATE SUNSHINE_PS5_INPUT=1)
++    target_link_libraries(sunshine "${CHIAKI_LIBRARY}")
++endif()
+ 
+ # CLion complains about unknown flags after running cmake, and cannot add symbols to the index for cuda files
+ if(CUDA_INHERIT_COMPILE_OPTIONS)
+diff --git a/src/logging.cpp b/src/logging.cpp
+index 6e01979..e709fbf 100644
+--- a/src/logging.cpp
++++ b/src/logging.cpp
+@@ -4,6 +4,7 @@
+  */
+ // standard includes
+ #include <array>
++#include <cstdlib>
+ #include <fstream>
+ #include <iomanip>
+ #include <iostream>
+@@ -158,9 +159,16 @@ namespace logging {
+       deinit();
+     }
+ 
+-    const auto log_path = std::filesystem::path {std::u8string {log_file.begin(), log_file.end()}};
+-    if (const auto rotation_error = rotate_log_file(log_path)) {
+-      std::cerr << "Failed to rotate log file '" << log_file << "': " << rotation_error.message() << '\n';
++    bool log_to_file = true;
++#ifdef SUNSHINE_PS5_INPUT
++    // The PS5 launch script bounds the combined Sunshine and libchiaki console output.
++    log_to_file = !std::getenv("SUNSHINE_PS5_STDIO_LOG");
++#endif
++    if (log_to_file) {
++      const auto log_path = std::filesystem::path {std::u8string {log_file.begin(), log_file.end()}};
++      if (const auto rotation_error = rotate_log_file(log_path)) {
++        std::cerr << "Failed to rotate log file '" << log_file << "': " << rotation_error.message() << '\n';
++      }
+     }
+ 
+ #ifndef __ANDROID__
+@@ -175,7 +183,9 @@ namespace logging {
+     sink->locked_backend()->add_stream(stream);
+ #endif
+ 
+-    sink->locked_backend()->add_stream(boost::make_shared<std::ofstream>(log_file));
++    if (log_to_file) {
++      sink->locked_backend()->add_stream(boost::make_shared<std::ofstream>(log_file));
++    }
+     sink->set_filter(severity >= min_log_level);
+     sink->set_formatter(&formatter);
+ 

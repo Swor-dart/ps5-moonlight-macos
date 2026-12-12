@@ -1,0 +1,943 @@
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Capture/CaptureCardManager.swift b/macos/VeyraMac/Sources/VeyraMac/Capture/CaptureCardManager.swift
+index bcc0bf9..f5785b6 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/Capture/CaptureCardManager.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/Capture/CaptureCardManager.swift
+@@ -112,7 +112,7 @@ public final class CaptureCardManager: NSObject, AVCaptureVideoDataOutputSampleB
+ 
+         guard let device = AVCaptureDevice(uniqueID: deviceID) else {
+             session.commitConfiguration()
+-            DispatchQueue.main.async { self.onStatusChange?("Capture device not found") }
++            DispatchQueue.main.async { self.onStatusChange?(veyraText("Capture device not found")) }
+             return
+         }
+ 
+@@ -191,14 +191,14 @@ public final class CaptureCardManager: NSObject, AVCaptureVideoDataOutputSampleB
+             let summary = String(format: "%d×%d %@ @ %.2f fps", activeDims.width, activeDims.height, fmtName, activeFPS)
+             NSLog("[Veyra] Capture active: %@ — %@ (requested %d×%d @ %.0f)", device.localizedName, summary, width, height, fps)
+             activeFormatSummary = summary
+-            let msg = "Live: \(device.localizedName) (\(summary))"
++            let msg = veyraText("Live: ") + "\(device.localizedName) (\(summary))"
+             DispatchQueue.main.async {
+                 self.onFormatChange?(summary)
+                 self.onStatusChange?(msg)
+             }
+         } catch {
+             session.commitConfiguration()
+-            DispatchQueue.main.async { self.onStatusChange?("Capture error: \(error.localizedDescription)") }
++            DispatchQueue.main.async { self.onStatusChange?(veyraFormat("Capture error: %@", error.localizedDescription)) }
+         }
+     }
+ 
+@@ -295,7 +295,7 @@ public final class CaptureCardManager: NSObject, AVCaptureVideoDataOutputSampleB
+         }
+         timer.resume()
+         self.fileTimer = timer
+-        DispatchQueue.main.async { self.onStatusChange?("Playing: \(url.lastPathComponent)") }
++        DispatchQueue.main.async { self.onStatusChange?(veyraFormat("Playing: %@", url.lastPathComponent)) }
+     }
+ 
+     public func setFilePaused(_ paused: Bool) {
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Engine/CadenceAnalyzer.swift b/macos/VeyraMac/Sources/VeyraMac/Engine/CadenceAnalyzer.swift
+index 8490ffe..2966d7e 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/Engine/CadenceAnalyzer.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/Engine/CadenceAnalyzer.swift
+@@ -6,7 +6,8 @@
+ import Foundation
+ 
+ public struct CadenceConfig: Sendable {
+-    public var duplicateSadThreshold: Double = 0.0045
++    public var duplicateSadThreshold: Double = 0.0025
++    public var duplicateHistogramThreshold: Double = 0.012
+     public var duplicatePtsWindowUs: Double = 25_000.0
+     public var flashSadThreshold: Double = 0.14
+     public var flashHistogramThreshold: Double = 0.12
+@@ -84,7 +85,13 @@ public final class SceneCadenceAnalyzer {
+         result.histogramDistance = histogramDistance(histogram, prevHistogram)
+         result.ptsDeltaUs = ptsUs > prevPtsUs ? Double(ptsUs - prevPtsUs) : 0
+ 
+-        if sad < config.duplicateSadThreshold && result.ptsDeltaUs < config.duplicatePtsWindowUs {
++        // A real repeated frame is all but pixel-identical; genuine 60 fps content always
++        // moves a little. Requiring both a very low SAD and an almost identical histogram
++        // keeps motion-heavy low-detail scenes (dark corridors, slow pans) from being
++        // mistaken for cadence duplicates and dropped.
++        if sad < config.duplicateSadThreshold,
++           result.histogramDistance < config.duplicateHistogramThreshold,
++           result.ptsDeltaUs < config.duplicatePtsWindowUs {
+             result.isDuplicate = true
+             duplicateCount += 1
+         } else if sad > config.flashSadThreshold && result.histogramDistance < config.flashHistogramThreshold {
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Engine/CubeLUTParser.swift b/macos/VeyraMac/Sources/VeyraMac/Engine/CubeLUTParser.swift
+index 4882507..ce33f11 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/Engine/CubeLUTParser.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/Engine/CubeLUTParser.swift
+@@ -24,12 +24,12 @@ public struct CubeLUT: Equatable {
+ 
+         public var errorDescription: String? {
+             switch self {
+-            case .cannotOpenFile: return "Unable to open .cube LUT file"
+-            case .invalidHeader: return "Malformed .cube header or unsupported 1D LUT"
+-            case .invalidSize: return "LUT_3D_SIZE must be between 2 and 64"
+-            case .invalidDomain: return "Invalid DOMAIN_MIN / DOMAIN_MAX values"
+-            case .invalidEntryCount: return "LUT RGB entry count does not match LUT_3D_SIZE^3"
+-            case .nonFiniteValue: return "LUT contains NaN or Inf values"
++            case .cannotOpenFile: return veyraText("Unable to open .cube LUT file")
++            case .invalidHeader: return veyraText("Malformed .cube header or unsupported 1D LUT")
++            case .invalidSize: return veyraText("LUT_3D_SIZE must be between 2 and 64")
++            case .invalidDomain: return veyraText("Invalid DOMAIN_MIN / DOMAIN_MAX values")
++            case .invalidEntryCount: return veyraText("LUT RGB entry count does not match LUT_3D_SIZE^3")
++            case .nonFiniteValue: return veyraText("LUT contains NaN or Inf values")
+             }
+         }
+     }
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Engine/EnhancementSettings.swift b/macos/VeyraMac/Sources/VeyraMac/Engine/EnhancementSettings.swift
+index bbb03e5..4f0a795 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/Engine/EnhancementSettings.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/Engine/EnhancementSettings.swift
+@@ -334,8 +334,8 @@ public struct PipelineTelemetry: Equatable {
+     /// Median capture timestamp (sample-buffer PTS, host clock) -> on-glass latency.
+     public var captureToGlassMs: Double = 0
+     public var pacerDrops: UInt64 = 0
+-    public var srBackend: String = "Off"
+-    public var fgStatus: String = "Off"
++    public var srBackend: String = veyraText("Off")
++    public var fgStatus: String = veyraText("Off")
+     public var captureFormat: String = "—"
+     public var metal4Supported: Bool = false
+     public var metalFXSupported: Bool = false
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Engine/FramePacer.swift b/macos/VeyraMac/Sources/VeyraMac/Engine/FramePacer.swift
+index fee8fd1..69cf87a 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/Engine/FramePacer.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/Engine/FramePacer.swift
+@@ -99,6 +99,7 @@ public final class FramePacer<Frame> {
+     /// Submits a unique real frame. When `interpolationRequested`, the frame is held until its
+     /// midframe arrives (or the deadline passes) so the midframe is presented first.
+     public func submitReal(_ frame: Frame, seq: UInt64, now: Double, interpolationRequested: Bool) {
++        FrameTimingLog.shared.real(seq: seq, at: now, contentInterval: contentInterval, displayInterval: displayInterval)
+         if latestOnly && !interpolationRequested {
+             droppedFrames += UInt64(queue.count + (awaiting == nil ? 0 : 1))
+             queue.removeAll()
+@@ -142,7 +143,10 @@ public final class FramePacer<Frame> {
+     /// Returns false (and discards it) if it is stale or arrived after its deadline.
+     @discardableResult
+     public func submitInterpolated(_ frame: Frame, beforeSeq seq: UInt64, now: Double) -> Bool {
+-        guard let w = awaiting, w.seq == seq else { return false }
++        guard let w = awaiting, w.seq == seq else {
++            FrameTimingLog.shared.mid(seq: seq, at: now, ok: false)
++            return false
++        }
+         awaiting = nil
+         let mid = PacedFrame(frame: frame, seq: seq, isInterpolated: true)
+         if mid.chronoKey <= lastPresentedKey {
+@@ -155,11 +159,13 @@ public final class FramePacer<Frame> {
+         let gap = max(contentInterval * 0.5 - displayInterval * 0.5, 0)
+         queue.append(Entry(paced: PacedFrame(frame: w.frame, seq: w.seq, isInterpolated: false), minGap: gap))
+         trimQueue()
++        FrameTimingLog.shared.mid(seq: seq, at: now, ok: true)
+         return true
+     }
+ 
+     /// Midframe for `seq` failed (VT error / scene cut): release the real frame immediately.
+     public func interpolationFailed(beforeSeq seq: UInt64) {
++        FrameTimingLog.shared.mid(seq: seq, at: ProcessInfo.processInfo.systemUptime, ok: false)
+         guard let w = awaiting, w.seq == seq else { return }
+         awaiting = nil
+         queue.append(Entry(paced: PacedFrame(frame: w.frame, seq: w.seq, isInterpolated: false), minGap: 0))
+@@ -176,9 +182,11 @@ public final class FramePacer<Frame> {
+     /// Called once per display refresh. Returns the frame to show now, or nil to keep showing
+     /// the previously presented frame.
+     public func dequeue(now: Double) -> PacedFrame<Frame>? {
++        var releasedLate = false
+         if let w = awaiting, now >= w.deadline {
+             awaiting = nil
+             lateInterpolations += 1
++            releasedLate = true
+             queue.append(Entry(paced: PacedFrame(frame: w.frame, seq: w.seq, isInterpolated: false), minGap: 0))
+         }
+         // Never go backwards in content time.
+@@ -194,6 +202,7 @@ public final class FramePacer<Frame> {
+         queue.removeFirst()
+         lastPresentTime = now
+         lastPresentedKey = first.paced.chronoKey
++        FrameTimingLog.shared.present(seq: first.paced.seq, mid: first.paced.isInterpolated, at: now, pending: queue.count, late: releasedLate)
+         return first.paced
+     }
+ 
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Engine/FrameTimingLog.swift b/macos/VeyraMac/Sources/VeyraMac/Engine/FrameTimingLog.swift
+new file mode 100644
+index 0000000..8504197
+--- /dev/null
++++ b/macos/VeyraMac/Sources/VeyraMac/Engine/FrameTimingLog.swift
+@@ -0,0 +1,112 @@
++// SPDX-License-Identifier: GPL-3.0-only
++import Foundation
++
++/// Low-overhead CSV trace of the capture → pacer → present path.
++/// On by default while diagnosing judder; set VEYRA_FRAME_LOG=0 to disable.
++/// One file per process under /tmp or VEYRA_FRAME_LOG_PATH.
++final class FrameTimingLog {
++    static let shared = FrameTimingLog()
++
++    private let lock = NSLock()
++    private var handle: FileHandle?
++    private var buffer = ""
++    private var isEnabled = false
++    private var started = false
++    private var count = 0
++    private var realCount = 0
++    private var midCount = 0
++    private var presentReal = 0
++    private var presentMid = 0
++    private var lateCount = 0
++    private var dropCount = 0
++    private var path = ""
++
++    private init() {}
++
++    var enabled: Bool { isEnabled }
++
++    func startIfRequested() {
++        let env = ProcessInfo.processInfo.environment
++        guard env["VEYRA_FRAME_LOG"] != "0" else { return }
++        let p = env["VEYRA_FRAME_LOG_PATH"] ?? "/tmp/veyra-frame-\(getpid()).csv"
++        FileManager.default.createFile(atPath: p, contents: nil)
++        handle = FileHandle(forWritingAtPath: p)
++        path = p
++        isEnabled = true
++        writeHeader()
++    }
++
++    private func writeHeader() {
++        append("kind,t_us,seq,mid,extra\n")
++    }
++
++    private func append(_ s: String) {
++        guard handle != nil else { return }
++        buffer += s
++        count += 1
++        if count % 240 == 0 { flush() }
++    }
++
++    func flush() {
++        guard let h = handle, !buffer.isEmpty else { return }
++        let data = Data(buffer.utf8)
++        buffer.removeAll(keepingCapacity: true)
++        try? h.write(contentsOf: data)
++    }
++
++    func real(seq: UInt64, at now: Double, contentInterval: Double, displayInterval: Double) {
++        guard isEnabled else { return }
++        lock.lock(); defer { lock.unlock() }
++        realCount += 1
++        append("REAL,\(Int64(now * 1_000_000)),\(seq),0,ci=\(String(format: "%.4f", contentInterval))di=\(String(format: "%.4f", displayInterval))\n")
++    }
++
++    func mid(seq: UInt64, at now: Double, ok: Bool) {
++        guard isEnabled else { return }
++        lock.lock(); defer { lock.unlock() }
++        midCount += 1
++        append("MID,\(Int64(now * 1_000_000)),\(seq),1,\(ok ? "ok" : "fail")\n")
++    }
++
++    func present(seq: UInt64, mid: Bool, at now: Double, pending: Int, late: Bool) {
++        guard isEnabled else { return }
++        lock.lock(); defer { lock.unlock() }
++        if mid { presentMid += 1 } else { presentReal += 1 }
++        if late { lateCount += 1 }
++        append("PRESENT,\(Int64(now * 1_000_000)),\(seq),\(mid ? 1 : 0),pending=\(pending)\(late ? ",late" : "")\n")
++    }
++
++    func duplicate(at now: Double, seq: UInt64) {
++        guard isEnabled else { return }
++        lock.lock(); defer { lock.unlock() }
++        append("DUP,\(Int64(now * 1_000_000)),\(seq),1,\n")
++    }
++
++    func uniqueDropSample(at now: Double, note: String) {
++        guard isEnabled else { return }
++        lock.lock(); defer { lock.unlock() }
++        append("NOTE,\(Int64(now * 1_000_000)),0,0,\(note)\n")
++    }
++
++    func tick(at now: Double) {
++        guard isEnabled else { return }
++        lock.lock(); defer { lock.unlock() }
++        append("TICK,\(Int64(now * 1_000_000)),0,0,\n")
++    }
++
++    func noteDrops(_ n: UInt64) {
++        guard isEnabled else { return }
++        dropCount += Int(n)
++    }
++
++    func report(_ totals: (dropped: UInt64, late: UInt64), extra: String = "") {
++        guard isEnabled else { return }
++        lock.lock(); defer { lock.unlock() }
++        append("SUMMARY,0,0,0,real=\(realCount)mid=\(midCount)pReal=\(presentReal)pMid=\(presentMid)drop=\(totals.dropped)late=\(totals.late)\(extra.isEmpty ? "" : " \(extra)")\n")
++        flush()
++        try? handle?.close()
++        handle = nil
++        isEnabled = false
++        started = true
++    }
++}
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Engine/MetalEnhancementEngine.swift b/macos/VeyraMac/Sources/VeyraMac/Engine/MetalEnhancementEngine.swift
+index df9d1e6..8531562 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/Engine/MetalEnhancementEngine.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/Engine/MetalEnhancementEngine.swift
+@@ -285,6 +285,12 @@ public final class MetalEnhancementEngine: NSObject {
+     private var prevUnique: (frame: EngineFrame, signature: LumaSignature?)?
+     private var frameSeq: UInt64 = 0
+     private var fgInFlight = false
++    /// Set when measured ML midframe latency cannot meet the display refresh: dedup + FG then
++    /// only produce irregular pacing, so we pass frames through untouched.
++    private var fgLatencyUnusable = false
++    private var fgSamples = 0
++    /// End-to-end ML latency: submit call → completed midframe, in milliseconds.
++    private var fgTotalMs: Double = 0
+     private var fgWarmKey: (Int, Int, OSType)?
+ 
+     // Telemetry
+@@ -307,6 +313,7 @@ public final class MetalEnhancementEngine: NSObject {
+     public let vtFrameGenSupported: Bool
+ 
+     public init?(device: MTLDevice? = MTLCreateSystemDefaultDevice()) {
++        FrameTimingLog.shared.startIfRequested()
+         guard let dev = device, let queue = dev.makeCommandQueue(maxCommandBufferCount: 16) else { return nil }
+         self.device = dev
+         self.commandQueue = queue
+@@ -493,7 +500,7 @@ public final class MetalEnhancementEngine: NSObject {
+         do {
+             let parsed = try CubeLUT.parse(fileAt: path)
+             guard let tex = parsed.makeMetalTexture(device: device) else {
+-                onLutError?("Metal 3D texture creation failed")
++                onLutError?(veyraText("Metal 3D texture creation failed"))
+                 return
+             }
+             stateLock.lock()
+@@ -526,7 +533,8 @@ public final class MetalEnhancementEngine: NSObject {
+         captureFrameTimes.append(arrival)
+         stateLock.unlock()
+ 
+-        let fgEnabled = settings.masterEnabled && settings.frameGen == .vtLowLatency2x && vtFrameGenSupported
++        let fgRequested = settings.masterEnabled && settings.frameGen == .vtLowLatency2x && vtFrameGenSupported
++        let fgEnabled = fgRequested && !fgLatencyUnusable
+         let wantAnalysis = settings.deduplicate60To30 || fgEnabled
+         guard let (buffer, signature) = copier.copy(source, wantSignature: wantAnalysis) else {
+             stateLock.lock()
+@@ -551,7 +559,9 @@ public final class MetalEnhancementEngine: NSObject {
+                     sad: sig.sad(against: prevSig),
+                     ptsUs: ptsUs
+                 )
+-                isDuplicate = settings.deduplicate60To30 && res.isDuplicate
++                // Dedup exists only to feed 30->60 frame generation. Dropping frames while FG is
++                // off removes real content for nothing and shows up as judder.
++                isDuplicate = settings.deduplicate60To30 && fgEnabled && res.isDuplicate
+                 isSceneCut = res.isSceneCut
+             } else {
+                 cadenceAnalyzer.reset()
+@@ -559,6 +569,7 @@ public final class MetalEnhancementEngine: NSObject {
+             }
+         }
+         if isDuplicate {
++            FrameTimingLog.shared.duplicate(at: arrival, seq: frameSeq)
+             stateLock.unlock()
+             return
+         }
+@@ -610,6 +621,7 @@ public final class MetalEnhancementEngine: NSObject {
+         let currPTS = presentationTime.isValid ? presentationTime : CMTimeMake(value: 2, timescale: 60)
+         let fullRange = frame.sourceFullRange
+         let midPTS = CMTimeMultiplyByFloat64(CMTimeAdd(prevPTS, currPTS), multiplier: 0.5)
++        let fgSubmitTime = CACurrentMediaTime()
+         vtML.interpolateMidframe(previous: prev.buffer, current: buffer, prevPTS: prevPTS, currPTS: currPTS) { [weak self] interp, elapsedMs in
+             guard let self = self else { return }
+             let now = CACurrentMediaTime()
+@@ -617,6 +629,17 @@ public final class MetalEnhancementEngine: NSObject {
+             self.fgInFlight = false
+             if elapsedMs > 0 {
+                 self.telemetry.fgMs = self.telemetry.fgMs == 0 ? elapsedMs : self.telemetry.fgMs * 0.8 + elapsedMs * 0.2
++                // Skip warm-up runs, then judge on the EMA: one-off spikes must not disable
++                // interpolation, but a latency that sits above one refresh period always will.
++                let totalMs = (now - fgSubmitTime) * 1000
++                self.fgTotalMs = self.fgTotalMs == 0 ? totalMs : self.fgTotalMs * 0.8 + totalMs * 0.2
++                self.fgSamples += 1
++                let limitMs = self.pacer.displayInterval * 1.02 * 1000
++                if !self.fgLatencyUnusable, self.fgSamples > 30, limitMs > 2,
++                   self.fgTotalMs > limitMs {
++                    self.fgLatencyUnusable = true
++                    NSLog("[Veyra] ML midframe EMA %.1f ms exceeds %.1f ms refresh: bypassing dedup + FG", self.fgTotalMs, limitMs)
++                }
+             }
+             if let interp {
+                 let mid = EngineFrame(buffer: interp, seq: seq, isInterpolated: true, sourceFullRange: fullRange, pts: midPTS, arrivalTime: arrival)
+@@ -633,6 +656,7 @@ public final class MetalEnhancementEngine: NSObject {
+     /// Called once per display refresh from the render thread. Acquires a drawable only if
+     /// something must be presented.
+     public func renderTick(layer: CAMetalLayer, targetTime: CFTimeInterval, reason: RenderReason = .displayLink) {
++        FrameTimingLog.shared.tick(at: targetTime)
+         stateLock.lock()
+         let settings = currentSettings
+         let gen = settingsGeneration
+@@ -937,48 +961,48 @@ public final class MetalEnhancementEngine: NSObject {
+     }
+ 
+     static func targetSize(inW: Int, inH: Int, settings: EnhancementSettings, metal4: Bool) -> (Int, Int, String) {
+-        if !settings.masterEnabled { return (inW, inH, "Bypass") }
+-        let fxPrefix = metal4 ? "Metal 4 FX Spatial" : "MetalFX Spatial"
++        if !settings.masterEnabled { return (inW, inH, veyraText("Bypass")) }
++        let fxPrefix = metal4 ? veyraText("Metal 4 FX Spatial") : veyraText("MetalFX Spatial")
+         switch settings.superResolution {
+         case .off:
+-            return (inW, inH, "Native")
++            return (inW, inH, veyraText("Native"))
+         case .metalFXSpatial1440p:
+             switch settings.aspectMode {
+             case .fit:
+                 if inW < 2560 || inH < 1440 {
+                     return (2560, 1440, "\(fxPrefix) (1440p)")
+                 }
+-                return (inW, inH, "Native (≥1440p)")
++                return (inW, inH, veyraText("Native (≥1440p)"))
+             case .fillCrop:
+                 // 16:9 upscaled to 1600p tall so 16:10 crop maps 1:1 onto 2560x1600 Retina
+                 if inW < 2844 || inH < 1600 {
+-                    return (2844, 1600, "\(fxPrefix) (16:10 Crop)")
++                    return (2844, 1600, veyraFormat("%@ (16:10 Crop)", fxPrefix))
+                 }
+-                return (inW, inH, "Native (≥1600p)")
++                return (inW, inH, veyraText("Native (≥1600p)"))
+             case .panoramic:
+                 // Full 1600p height + wide 2844px width so center 1:1 and curved edges stay super sharp
+                 if inW < 2844 || inH < 1600 {
+-                    return (2844, 1600, "\(fxPrefix) (16:10 Pano)")
++                    return (2844, 1600, veyraFormat("%@ (16:10 Pano)", fxPrefix))
+                 }
+-                return (inW, inH, "Native (≥1600p)")
++                return (inW, inH, veyraText("Native (≥1600p)"))
+             case .smartHybrid:
+                 if inW < 2702 || inH < 1600 {
+-                    return (2702, 1600, "\(fxPrefix) (16:10 Smart)")
++                    return (2702, 1600, veyraFormat("%@ (16:10 Smart)", fxPrefix))
+                 }
+-                return (inW, inH, "Native (≥1600p)")
++                return (inW, inH, veyraText("Native (≥1600p)"))
+             case .stretch:
+                 if inW < 2560 || inH < 1600 {
+-                    return (2560, 1600, "\(fxPrefix) (16:10 Stretch)")
++                    return (2560, 1600, veyraFormat("%@ (16:10 Stretch)", fxPrefix))
+                 }
+-                return (inW, inH, "Native (≥1600p)")
++                return (inW, inH, veyraText("Native (≥1600p)"))
+             }
+         case .metalFXSpatial4K:
+             if inW < 3840 || inH < 2160 {
+                 return (3840, 2160, "\(fxPrefix) (4K)")
+             }
+-            return (inW, inH, "Native (≥4K)")
++            return (inW, inH, veyraText("Native (≥4K)"))
+         case .vtLowLatencyML:
+-            return (inW, inH, "VT ML SR (≤720p)")
++            return (inW, inH, veyraText("VT ML SR (≤720p)"))
+         }
+     }
+ 
+@@ -1333,19 +1357,21 @@ public final class MetalEnhancementEngine: NSObject {
+         let contentMs = pacer.contentInterval * 1000
+         let lateFG = pacer.lateInterpolations
+         if !settings.masterEnabled || settings.frameGen == .off {
+-            telemetry.fgStatus = "Off"
++            telemetry.fgStatus = veyraText("Off")
+         } else if !vtFrameGenSupported {
+-            telemetry.fgStatus = "Unsupported on this Mac"
++            telemetry.fgStatus = veyraText("Unsupported on this Mac")
+         } else if let err = vtML.lastError {
+-            telemetry.fgStatus = "Error: \(err)"
++            telemetry.fgStatus = veyraFormat("Error: %@", err)
+         } else if vtML.isStarting {
+-            telemetry.fgStatus = "Loading Apple ML model…"
++            telemetry.fgStatus = veyraText("Loading Apple ML model…")
++        } else if fgLatencyUnusable {
++            telemetry.fgStatus = veyraFormat("Bypass: ML midframe %.1f ms > %.1f ms refresh; dedup disabled for even pacing", telemetry.fgMs, pacer.displayInterval * 1000)
+         } else if !fgUseful {
+-            telemetry.fgStatus = String(format: "Standby (content %.0f fps — needs ≤40 fps; enable 60→30 dedup)", 1000 / max(contentMs, 1))
++            telemetry.fgStatus = veyraFormat("Standby (content %.0f fps — needs ≤40 fps; enable 60→30 dedup)", 1000 / max(contentMs, 1))
+         } else if vtML.isReady {
+-            telemetry.fgStatus = String(format: "Active 2× (%.1f ms, %llu late)", telemetry.fgMs, lateFG)
++            telemetry.fgStatus = veyraFormat("Active 2× (%.1f ms, %llu late)", telemetry.fgMs, lateFG)
+         } else {
+-            telemetry.fgStatus = "Standby (waiting for NV12 frames)"
++            telemetry.fgStatus = veyraText("Standby (waiting for NV12 frames)")
+         }
+         let snap = telemetry
+         let logDue = now - lastPerfLog >= 10.0
+@@ -1494,6 +1520,7 @@ public final class MetalEnhancementEngine: NSObject {
+     }
+ 
+     public func shutdown() {
++        FrameTimingLog.shared.report((dropped: pacer.droppedFrames, late: pacer.lateInterpolations))
+         vtML.shutdown()
+     }
+ }
+diff --git a/macos/VeyraMac/Sources/VeyraMac/Engine/VideoToolboxMLProcessor.swift b/macos/VeyraMac/Sources/VeyraMac/Engine/VideoToolboxMLProcessor.swift
+index 7482f8a..151a4ed 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/Engine/VideoToolboxMLProcessor.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/Engine/VideoToolboxMLProcessor.swift
+@@ -76,11 +76,11 @@ public final class VideoToolboxMLProcessor: @unchecked Sendable {
+         if let f = failedConfig, f == (width, height, format), CFAbsoluteTimeGetCurrent() - failedAt < 5.0 { return }
+ 
+         guard #available(macOS 26.0, *) else {
+-            setStatus(ready: false, error: .some("Requires macOS 26.0+"))
++            setStatus(ready: false, error: .some(veyraText("Requires macOS 26.0+")))
+             return
+         }
+         guard VTLowLatencyFrameInterpolationConfiguration.isSupported else {
+-            setStatus(ready: false, error: .some("Hardware frame interpolation unsupported"))
++            setStatus(ready: false, error: .some(veyraText("Hardware frame interpolation unsupported")))
+             return
+         }
+ 
+@@ -89,7 +89,7 @@ public final class VideoToolboxMLProcessor: @unchecked Sendable {
+             let maxPix = VTLowLatencyFrameInterpolationConfiguration.maximumPixelCount(forSpatialScaleFactor: 1) ?? (1920 * 1080)
+             if width > maxDim || height > maxDim || (width * height) > maxPix {
+                 endSessionLocked()
+-                setStatus(ready: false, error: .some("Resolution \(width)x\(height) exceeds VT ML FG limit (\(maxDim)px)"))
++                setStatus(ready: false, error: .some(veyraFormat("Resolution %dx%d exceeds VT ML FG limit (%dpx)", Int32(width), Int32(height), Int32(maxDim))))
+                 return
+             }
+         }
+@@ -107,7 +107,7 @@ public final class VideoToolboxMLProcessor: @unchecked Sendable {
+         ) else {
+             failedConfig = (width, height, format)
+             failedAt = CFAbsoluteTimeGetCurrent()
+-            setStatus(ready: false, starting: false, error: .some("Failed to build VT FI config for \(width)x\(height)"))
++            setStatus(ready: false, starting: false, error: .some(veyraFormat("Failed to build VT FI config for %dx%d", Int32(width), Int32(height))))
+             return
+         }
+ 
+@@ -118,7 +118,7 @@ public final class VideoToolboxMLProcessor: @unchecked Sendable {
+             // Destination buffers use the SAME pixel format (and therefore range) as the source,
+             // so real and interpolated frames decode identically (no brightness pumping).
+             dstPool = makePool(width: width, height: height, format: format, baseAttrs: cfg.destinationPixelBufferAttributes)
+-            setStatus(ready: dstPool != nil, starting: false, error: .some(dstPool == nil ? "Destination pool creation failed" : nil))
++            setStatus(ready: dstPool != nil, starting: false, error: .some(dstPool == nil ? veyraText("Destination pool creation failed") : nil))
+             failedConfig = nil
+         } catch {
+             processor = nil
+diff --git a/macos/VeyraMac/Sources/VeyraMac/UI/ContentView.swift b/macos/VeyraMac/Sources/VeyraMac/UI/ContentView.swift
+index d174836..74bee6a 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/UI/ContentView.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/UI/ContentView.swift
+@@ -12,6 +12,16 @@ public struct ContentView: View {
+         case color = "Colour"
+         case hardware = "M5 / OBS"
+         var id: String { rawValue }
++        /// Compact labels for the segmented tab bar; full names remain in section headers.
++        var shortLabel: String {
++            switch self {
++            case .source: return "Tab Source"
++            case .picture: return "Tab Picture"
++            case .frameGen: return "Tab Frame Gen"
++            case .color: return "Tab Colour"
++            case .hardware: return "Tab Hardware"
++            }
++        }
+     }
+ 
+     public init(vm: VeyraViewModel) {
+@@ -30,12 +40,13 @@ public struct ContentView: View {
+                 if !vm.cinemaMode {
+                     Divider()
+                     inspectorPanel
+-                        .frame(width: 340)
++                        .frame(width: 360)
+                 }
+             }
+         }
+         .background(Color(nsColor: .windowBackgroundColor))
+         .frame(minWidth: 960, minHeight: 600)
++        .background(WindowConfigurator(vm: vm))
+     }
+ 
+     // MARK: - Top Control Strip
+@@ -68,7 +79,7 @@ public struct ContentView: View {
+                 set: { vm.switchSource($0) }
+             )) {
+                 ForEach(SourceKind.allCases) { kind in
+-                    Text(kind.rawValue).tag(kind)
++                    Text(LocalizedStringKey(kind.rawValue)).tag(kind)
+                 }
+             }
+             .pickerStyle(.segmented)
+@@ -97,7 +108,7 @@ public struct ContentView: View {
+             .frame(width: 100)
+ 
+             Toggle(isOn: $vm.settings.masterEnabled) {
+-                Label(vm.settings.masterEnabled ? "Enhanced" : "Bypassed",
++                Label(LocalizedStringKey(vm.settings.masterEnabled ? "Enhanced" : "Bypassed"),
+                       systemImage: vm.settings.masterEnabled ? "wand.and.stars" : "eye.slash")
+             }
+             .toggleStyle(.button)
+@@ -231,7 +242,7 @@ public struct ContentView: View {
+ 
+     private func metric(_ label: String, _ value: String) -> some View {
+         VStack(alignment: .leading, spacing: 1) {
+-            Text(label)
++            Text(LocalizedStringKey(label))
+                 .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                 .foregroundStyle(.secondary)
+             Text(value)
+@@ -242,17 +253,17 @@ public struct ContentView: View {
+ 
+     private var cinemaFloatingBar: some View {
+         HStack(spacing: 8) {
+-            Button(vm.settings.masterEnabled ? "Enhanced" : "Original") {
++            Button(LocalizedStringKey(vm.settings.masterEnabled ? "Enhanced" : "Original")) {
+                 vm.settings.masterEnabled.toggle()
+             }
+-            Button(vm.settings.aspectMode.shortLabel) {
++            Button(LocalizedStringKey(vm.settings.aspectMode.shortLabel)) {
+                 vm.cycleAspectMode()
+             }
+             .help("Cycle 16:9 / 16:10 Screen Fill Mode (⌘⇧A)")
+-            Button(vm.settings.splitCompare ? "Split On" : "Split") {
++            Button(LocalizedStringKey(vm.settings.splitCompare ? "Split On" : "Split")) {
+                 vm.settings.splitCompare.toggle()
+             }
+-            Button(vm.settings.showTelemetryHUD ? "Hide HUD" : "Show HUD") {
++            Button(LocalizedStringKey(vm.settings.showTelemetryHUD ? "Hide HUD" : "Show HUD")) {
+                 vm.toggleTelemetryHUD()
+             }
+             Button("Hide Bar") {
+@@ -274,10 +285,11 @@ public struct ContentView: View {
+         VStack(spacing: 0) {
+             Picker("Tab", selection: $selectedTab) {
+                 ForEach(InspectorTab.allCases) { tab in
+-                    Text(tab.rawValue).tag(tab)
++                    Text(LocalizedStringKey(tab.shortLabel)).tag(tab)
+                 }
+             }
+             .pickerStyle(.segmented)
++            .labelsHidden()
+             .padding(10)
+ 
+             Divider()
+@@ -298,7 +310,7 @@ public struct ContentView: View {
+             Divider()
+             HStack {
+                 Circle()
+-                    .fill(vm.statusMessage.hasPrefix("Live") ? Color.green : Color.yellow)
++                    .fill(vm.statusMessage.hasPrefix(veyraText("Live: ")) ? Color.green : Color.yellow)
+                     .frame(width: 8, height: 8)
+                 Text(vm.statusMessage)
+                     .font(.caption)
+@@ -349,15 +361,20 @@ public struct ContentView: View {
+ 
+             Picker("Signal Color", selection: $vm.settings.colorSpace) {
+                 ForEach(CaptureColorSpace.allCases) { cs in
+-                    Text(cs.label).tag(cs)
++                    Text(LocalizedStringKey(cs.label)).tag(cs)
+                 }
+             }
+             Toggle("Full Range (0–255)", isOn: $vm.settings.fullRange)
+             LabeledContent("Negotiated", value: vm.captureFormat)
+             Toggle("Xbox 60→30 Cadence Dedup", isOn: $vm.settings.deduplicate60To30)
+-            Text("Only needed for Frame Gen: removes repeated frames from 30fps Xbox games sent over 60Hz HDMI. Off = every captured frame is shown immediately.")
++            Text("Only needed for Frame Gen: removes repeated frames from 30fps console games sent over 60Hz HDMI. Off = every captured frame is shown immediately.")
+                 .font(.caption2)
+                 .foregroundStyle(.secondary)
++            if vm.settings.deduplicate60To30 && vm.settings.frameGen == .off {
++                Text("Frame Gen is off, so dedup is inactive. A 60fps source (PS5, Series X) has no duplicate frames — dropping them only causes judder.")
++                    .font(.caption2)
++                    .foregroundStyle(.orange)
++            }
+ 
+             Divider()
+             sectionHeader("Capture Audio Monitoring")
+@@ -390,7 +407,7 @@ public struct ContentView: View {
+             sectionHeader("Super Resolution (Apple Silicon)")
+             Picker("Upscaler", selection: $vm.settings.superResolution) {
+                 ForEach(SuperResolutionMode.allCases) { mode in
+-                    Text(mode.rawValue).tag(mode)
++                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                 }
+             }
+             .pickerStyle(.menu)
+@@ -406,7 +423,7 @@ public struct ContentView: View {
+             sectionHeader("Screen Fill / Aspect (16:10 Retina)")
+             Picker("Aspect", selection: $vm.settings.aspectMode) {
+                 ForEach(AspectMode.allCases) { mode in
+-                    Text(mode.rawValue).tag(mode)
++                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                 }
+             }
+             .pickerStyle(.menu)
+@@ -418,7 +435,7 @@ public struct ContentView: View {
+             sectionHeader("Anti-Aliasing (Veyra FXAA 3.11)")
+             Picker("FXAA", selection: $vm.settings.fxaaQuality) {
+                 ForEach(FxaaQuality.allCases) { q in
+-                    Text(q.label).tag(q)
++                    Text(LocalizedStringKey(q.label)).tag(q)
+                 }
+             }
+ 
+@@ -443,7 +460,7 @@ public struct ContentView: View {
+             sectionHeader("Apple ML Frame Generation (30→60fps)")
+             Picker("Backend", selection: $vm.settings.frameGen) {
+                 ForEach(FrameGenMode.allCases) { mode in
+-                    Text(mode.rawValue).tag(mode)
++                    Text(LocalizedStringKey(mode.rawValue)).tag(mode)
+                 }
+             }
+             .pickerStyle(.menu)
+@@ -518,9 +535,9 @@ public struct ContentView: View {
+         VStack(alignment: .leading, spacing: 12) {
+             sectionHeader("Apple Silicon Runtime")
+             LabeledContent("GPU", value: vm.telemetry.deviceName.isEmpty ? "Apple Silicon" : vm.telemetry.deviceName)
+-            LabeledContent("Metal 4 FX", value: vm.telemetry.metal4Supported ? "Supported ✅" : "Fallback Metal 3")
+-            LabeledContent("MetalFX Spatial", value: vm.telemetry.metalFXSupported ? "Supported ✅" : "Unavailable")
+-            LabeledContent("VT ML Frame Gen", value: vm.telemetry.vtFrameGenSupported ? "Supported ✅" : "Unavailable")
++            LabeledContent("Metal 4 FX", value: veyraText(vm.telemetry.metal4Supported ? "Supported ✅" : "Fallback Metal 3"))
++            LabeledContent("MetalFX Spatial", value: veyraText(vm.telemetry.metalFXSupported ? "Supported ✅" : "Unavailable"))
++            LabeledContent("VT ML Frame Gen", value: veyraText(vm.telemetry.vtFrameGenSupported ? "Supported ✅" : "Unavailable"))
+             LabeledContent("Display EDR Headroom", value: String(format: "%.2f×", vm.telemetry.edrHeadroom))
+ 
+             Divider()
+@@ -538,7 +555,7 @@ public struct ContentView: View {
+     }
+ 
+     private func sectionHeader(_ title: String) -> some View {
+-        Text(title)
++        Text(LocalizedStringKey(title))
+             .font(.subheadline.weight(.semibold))
+             .foregroundStyle(.primary)
+     }
+@@ -552,7 +569,7 @@ public struct ContentView: View {
+     ) -> some View {
+         VStack(alignment: .leading, spacing: 2) {
+             HStack {
+-                Text(label).font(.caption)
++                Text(LocalizedStringKey(label)).font(.caption)
+                 Spacer()
+                 Text(String(format: format, value.wrappedValue * scale))
+                     .font(.caption.monospacedDigit())
+@@ -563,3 +580,22 @@ public struct ContentView: View {
+         }
+     }
+ }
++
++/// Hands the hosting NSWindow to the view model so fullscreen can be configured explicitly.
++private struct WindowConfigurator: NSViewRepresentable {
++    let vm: VeyraViewModel
++
++    func makeNSView(context: Context) -> NSView {
++        let view = NSView(frame: .zero)
++        DispatchQueue.main.async { [weak view] in
++            if let window = view?.window { vm.attachWindow(window) }
++        }
++        return view
++    }
++
++    func updateNSView(_ nsView: NSView, context: Context) {
++        DispatchQueue.main.async { [weak nsView] in
++            if let window = nsView?.window { vm.attachWindow(window) }
++        }
++    }
++}
+diff --git a/macos/VeyraMac/Sources/VeyraMac/UI/Localization.swift b/macos/VeyraMac/Sources/VeyraMac/UI/Localization.swift
+new file mode 100644
+index 0000000..0a2cdd3
+--- /dev/null
++++ b/macos/VeyraMac/Sources/VeyraMac/UI/Localization.swift
+@@ -0,0 +1,12 @@
++// SPDX-License-Identifier: GPL-3.0-only
++import Foundation
++
++// Dynamic UI labels use the same main-bundle catalog as SwiftUI's literal labels.
++// Keep Codable raw values and device identifiers in their original form.
++func veyraText(_ key: String) -> String {
++    Bundle.main.localizedString(forKey: key, value: nil, table: nil)
++}
++
++func veyraFormat(_ key: String, _ arguments: CVarArg...) -> String {
++    String(format: veyraText(key), arguments: arguments)
++}
+diff --git a/macos/VeyraMac/Sources/VeyraMac/UI/VeyraViewModel.swift b/macos/VeyraMac/Sources/VeyraMac/UI/VeyraViewModel.swift
+index ffa0ecc..c17d9f6 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/UI/VeyraViewModel.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/UI/VeyraViewModel.swift
+@@ -26,7 +26,7 @@ public final class VeyraViewModel: ObservableObject {
+     }
+     @Published public var isPaused: Bool = false
+     @Published public var telemetry = PipelineTelemetry()
+-    @Published public var statusMessage: String = "Initializing…"
++    @Published public var statusMessage: String = veyraText("Initializing…")
+     @Published public var lutError: String?
+     @Published public var toastMessage: String?
+ 
+@@ -116,7 +116,7 @@ public final class VeyraViewModel: ObservableObject {
+         } else {
+             sourceKind = .testPattern
+             engine?.setSourceKind(.testPattern)
+-            statusMessage = "30fps Test Pattern (plug in capture card & click Refresh)"
++            statusMessage = veyraText("30fps Test Pattern (plug in capture card & click Refresh)")
+         }
+     }
+ 
+@@ -143,13 +143,13 @@ public final class VeyraViewModel: ObservableObject {
+             captureManager.stopCapture()
+             captureManager.stopFilePlayback()
+             audioMonitor.stop()
+-            statusMessage = "Built-in 30fps Motion Test Pattern"
++            statusMessage = veyraText("Built-in 30fps Motion Test Pattern")
+         }
+     }
+ 
+     public func startSelectedCapture() {
+         guard !selectedVideoDeviceID.isEmpty else {
+-            statusMessage = "No capture device selected"
++            statusMessage = veyraText("No capture device selected")
+             return
+         }
+         let fmt = availableFormats.first(where: { $0.id == selectedFormatID })
+@@ -161,7 +161,7 @@ public final class VeyraViewModel: ObservableObject {
+             Task { @MainActor in
+                 guard let self = self else { return }
+                 if !granted {
+-                    self.statusMessage = "Camera permission denied — allow Veyra in System Settings → Privacy"
++                    self.statusMessage = veyraText("Camera permission denied — allow Veyra in System Settings → Privacy")
+                     return
+                 }
+                 self.engine?.setSourceKind(.captureCard)
+@@ -241,13 +241,13 @@ public final class VeyraViewModel: ObservableObject {
+             next.lutStrength = settings.lutStrength
+         }
+         settings = next
+-        showToast("Preset applied: \(name)")
++        showToast(veyraFormat("Preset applied: %@", veyraText(name)))
+     }
+ 
+     public func cycleAspectMode() {
+         let next = settings.aspectMode.next
+         settings.aspectMode = next
+-        showToast("Aspect: \(next.rawValue)")
++        showToast(veyraFormat("Aspect: %@", veyraText(next.rawValue)))
+     }
+ 
+     public func openVideoFilePanel() {
+@@ -270,7 +270,7 @@ public final class VeyraViewModel: ObservableObject {
+         panel.canChooseDirectories = false
+         if panel.runModal() == .OK, let url = panel.url {
+             settings.lutPath = url.path
+-            showToast("Loaded 3D LUT: \(url.lastPathComponent)")
++            showToast(veyraFormat("Loaded 3D LUT: %@", url.lastPathComponent))
+         }
+     }
+ 
+@@ -285,7 +285,7 @@ public final class VeyraViewModel: ObservableObject {
+                   let tiff = image.tiffRepresentation,
+                   let rep = NSBitmapImageRep(data: tiff),
+                   let png = rep.representation(using: .png, properties: [:]) else {
+-                self?.showToast("Screenshot failed")
++                self?.showToast(veyraText("Screenshot failed"))
+                 return
+             }
+             let pics = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask).first!
+@@ -296,9 +296,9 @@ public final class VeyraViewModel: ObservableObject {
+             let url = dir.appendingPathComponent("Veyra_\(formatter.string(from: Date())).png")
+             do {
+                 try png.write(to: url)
+-                self.showToast("Saved PNG → ~/Pictures/Veyra/\(url.lastPathComponent)")
++                self.showToast(veyraFormat("Saved PNG → ~/Pictures/Veyra/%@", url.lastPathComponent))
+             } catch {
+-                self.showToast("Save error: \(error.localizedDescription)")
++                self.showToast(veyraFormat("Save error: %@", error.localizedDescription))
+             }
+         }
+     }
+@@ -363,6 +363,58 @@ public final class VeyraViewModel: ObservableObject {
+         settings.hideFloatingBarInCinema = false
+     }
+ 
++    // MARK: - Window / true fullscreen
++
++    private weak var hostWindow: NSWindow?
++    private var fullScreenObservers: [NSObjectProtocol] = []
++
++    /// True once the window reports it is in a fullscreen Space.
++    @Published public var isFullScreen: Bool = false
++
++    /// Called from the viewport's window accessor. Idempotent.
++    public func attachWindow(_ w: NSWindow) {
++        guard hostWindow !== w else { return }
++        hostWindow = w
++        for o in fullScreenObservers { NotificationCenter.default.removeObserver(o) }
++        fullScreenObservers.removeAll()
++
++        // A SwiftUI window built outside Xcode can end up without the fullscreen primary
++        // behaviour, in which case the green button only zooms and ⌃⌘F does nothing.
++        w.collectionBehavior.insert(.fullScreenPrimary)
++        w.collectionBehavior.insert(.participatesInCycle)
++        if !w.styleMask.contains(.resizable) { w.styleMask.insert(.resizable) }
++
++        let center = NotificationCenter.default
++        fullScreenObservers.append(center.addObserver(
++            forName: NSWindow.didEnterFullScreenNotification, object: w, queue: .main) { [weak self] _ in
++                guard let self else { return }
++                self.isFullScreen = true
++                // Fullscreen means "just the picture": hide the strip and the inspector.
++                self.cinemaMode = true
++                self.pointerActivity()
++            })
++        fullScreenObservers.append(center.addObserver(
++            forName: NSWindow.didExitFullScreenNotification, object: w, queue: .main) { [weak self] _ in
++                self?.isFullScreen = false
++            })
++
++        isFullScreen = w.styleMask.contains(.fullScreen)
++        if ProcessInfo.processInfo.environment["VEYRA_AUTOFULLSCREEN"] == "1", !isFullScreen {
++            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak w] in
++                w?.toggleFullScreen(nil)
++            }
++        }
++    }
++
++    /// ⌃⌘F / green button equivalent that also works when the window lost its fullscreen flag.
++    public func toggleFullScreen() {
++        guard let w = hostWindow ?? NSApp.keyWindow ?? NSApp.mainWindow else { return }
++        if !w.collectionBehavior.contains(.fullScreenPrimary) {
++            w.collectionBehavior.insert(.fullScreenPrimary)
++        }
++        w.toggleFullScreen(nil)
++    }
++
+     // MARK: - Persistence
+ 
+     /// Debounced: slider drags no longer write JSON to disk on every tick.
+diff --git a/macos/VeyraMac/Sources/VeyraMac/VeyraMacApp.swift b/macos/VeyraMac/Sources/VeyraMac/VeyraMacApp.swift
+index 21a588e..a9e73cc 100644
+--- a/macos/VeyraMac/Sources/VeyraMac/VeyraMacApp.swift
++++ b/macos/VeyraMac/Sources/VeyraMac/VeyraMacApp.swift
+@@ -25,6 +25,15 @@ public struct VeyraMacApp: App {
+                 Button("Save Screenshot (PNG)") { vm.takeScreenshot() }
+                     .keyboardShortcut("s", modifiers: [.command, .shift])
+             }
++            CommandGroup(after: .toolbar) {
++                Button(vm.isFullScreen ? "Exit Full Screen" : "Enter Full Screen") { vm.toggleFullScreen() }
++                    .keyboardShortcut("f", modifiers: [.command, .control])
++                Button("Full Screen · Picture Only") {
++                    vm.cinemaMode = true
++                    if !vm.isFullScreen { vm.toggleFullScreen() }
++                }
++                .keyboardShortcut("f", modifiers: [.command, .shift])
++            }
+             CommandMenu("Enhancement") {
+                 Button("Toggle Master Enhancement") { vm.settings.masterEnabled.toggle() }
+                     .keyboardShortcut("m", modifiers: [.command])
+@@ -36,7 +45,7 @@ public struct VeyraMacApp: App {
+                     vm.settings.frameGen = (vm.settings.frameGen == .off) ? .vtLowLatency2x : .off
+                 }
+                 .keyboardShortcut("g", modifiers: [.command])
+-                Button(vm.cinemaMode ? "Show All Controls" : "Enter Cinema Mode") {
++                Button(LocalizedStringKey(vm.cinemaMode ? "Show All Controls" : "Enter Cinema Mode")) {
+                     if vm.cinemaMode { vm.showAllControls() } else { vm.cinemaMode = true; vm.pointerActivity() }
+                 }
+                 .keyboardShortcut("c", modifiers: [.command, .shift])
