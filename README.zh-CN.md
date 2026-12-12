@@ -1,28 +1,57 @@
-# 用 macOS 做串流主机，在 Moonlight 上玩 PS5
+<div align="center">
 
-[English](README.md) · 简体中文
+# PS5 Moonlight for Mac
 
-想在 iPhone 或 Android 手机上玩 PS5，又不想为了串流一直开着 Windows PC？一台常开的 Mac 和一张 HDMI 采集卡就能接收 PS5 的画面和声音。手柄连在手机上，定制 Sunshine 会把按键和摇杆输入经局域网送回 PS5。
+**HDMI 串流到手机 · 超分辨率 · 30 帧游戏补帧 · 蓝牙手柄回传**
 
-```text
-音画  PS5 → HDMI 采集卡 → Veyra 全屏预览 → Sunshine → Moonlight
-输入  蓝牙手柄 → 手机 / Moonlight → Sunshine → libchiaki → PS5
-```
+[⬇ 下载 Mac 免编译包](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.1/PS5-Moonlight-macOS-arm64.zip) · [第一次使用](#玩家从这里开始) · [English](README.md)
+
+</div>
+
+如果你用官方 PS Remote Play 玩到一半会掉线，或受限于 1080p、想自己调校画质，这套工具给你另一条路。用采集卡把 PS5 的 HDMI 画面和声音送进 Mac，Mac 可以先处理画面，再把它传到手机。手柄用蓝牙连手机，按键、摇杆和扳机会传回 PS5。Windows PC 可以关机。
+
+![PS5 通过 HDMI 采集卡连接 Mac，Mac 串流给手机，手柄输入经 Mac 返回 PS5](assets/setup.svg)
+
+## 玩起来有什么不同？
+
+| 你想改善什么 | 可以怎么用 |
+| --- | --- |
+| 串流时卡顿、掉线 | 手机用 **Moonlight** 收看。遇到卡顿时，先看 Mac 上的游戏画面：本地也卡就查采集，本地流畅再查串流和网络。已有 5G 游玩的真机记录，和官方客户端在同一网络下的稳定性对比仍待测。 |
+| 字幕、地图上的小字放大后发糊 | **Veyra** 是包里负责显示和处理游戏画面的 Mac 应用。在「画面」里可试用 MetalFX 超分辨率，比较开关前后的文字和边缘。**当前玩家包发到手机的画面最高为 1080p**。超分发生在 Mac 端，1440p、4K 手机串流仍待验证。 |
+| 30 帧游戏转动镜头时不够连贯 | 支持的 Mac 可以尝试 **两倍补帧（30→60 fps）**：在相邻的两张游戏画面之间生成一张过渡画面。启用「60→30 重复帧剔除」，可先去掉 60 Hz HDMI 信号中重复的画面。插帧持续赶不上显示刷新时，Veyra 会自动回到直通。游戏本身仍以原帧率响应输入；拖影和延迟还需按游戏实测。 |
+| 手机手柄缺少 PS 键或触摸板 | 包里的 **Sunshine** 负责向手机发送画面，也把手机手柄的操作转给 PS5。按住菜单键约一秒打开控制中心；先按住菜单键，再于一秒内按下左摇杆，就能点击触摸板。 |
 
 ## 玩家从这里开始
 
-手机安装 Moonlight，iPhone 选 App Store，Android 选 Google Play。 [App Store](https://apps.apple.com/app/id1000551566) · [Google Play](https://play.google.com/store/apps/details?id=com.limelight)
+**准备好**一台 PS5、一台 Apple Silicon Mac（macOS 27.2 或以上）、一张 Mac 可用的 HDMI 音视频采集卡、一部 iPhone 或 Android 手机，以及能连手机的手柄。第一次设置时，把 Mac、PS5 和手机接入同一个家庭网络。
 
-Apple Silicon、macOS 27.2 或更高版本可直接下载免编译包。[下载 Mac 玩家包](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.1/PS5-Moonlight-macOS-arm64.zip)
+1. **接线。** PS5 的 HDMI 输出接采集卡的 HDMI **输入**，采集卡用 USB 接 Mac。若采集游戏时黑屏，在 PS5「设置 → 系统 → HDMI」里关闭「启用 HDCP」。[采集卡接线说明](https://help.elgato.com/hc/en-us/articles/5329003032973-Elgato-Game-Capture-HD60-X-PlayStation-5-Setup)
+2. **让 Mac 显示游戏。** 完整解压玩家包，把文件夹放到固定位置，双击 `开始串流.command`。按提示给 Veyra 相机和麦克风权限，给 Sunshine 屏幕与系统音频录制权限。在 Veyra 选采集卡的视频和音频，开启声音监听；看到游戏并听到声音后，按 ⌘⇧F 全屏。手机会看到这整块屏幕。
+3. **让 Mac 能操作 PS5。** 在 PS5「设置 → 系统 → 远程游玩」启用远程游玩，打开「关联设备」。在 Mac 双击 `配对PS5.command`，按提示输入主机的局域网 IPv4、PSN 账号的 Base64 Account ID 和电视上的**八位码**。主机地址可在 PS5「设置 → 网络 → 连接状态」查看。已有配对可跳过。[首次获取 Base64 Account ID 的本机工具](https://github.com/chiaki-ng/chiaki-ng/blob/43728af2e639fecb8a7af1cd68c29820a40de973/scripts/psn-account-id.py)
+4. **让手机连上 Mac。** 安装 Moonlight，添加 Mac 的局域网地址。在 Mac 浏览器打开 `https://localhost:47990`，首次使用按提示创建本机管理账号，再批准 Moonlight 显示的**四位 PIN**。[iPhone 下载](https://apps.apple.com/app/id1000551566) · [Android 下载](https://play.google.com/store/apps/details?id=com.limelight)
+5. **开始玩。** 手柄连手机，在 Moonlight 点 **PS5 HDMI**。下次只需在 Mac 双击开始入口，再用手机连接。用完双击 `停止串流.command`。
 
-1. 完整解压 ZIP，把整个文件夹移到想长期使用的位置。双击 `开始串流.command`。根据系统提示，为 Sunshine 开启屏幕与系统音频录制，为 Veyra 开启相机和麦克风。授权后如需重启，使用同目录的停止和开始入口。
-2. 首次连接时，双击 `配对PS5.command`。按终端提示输入 PS5 的局域网 IPv4 地址、PSN account ID（8 字节小端 Base64）和主机「设置 → 系统 → 远程游玩 → 关联设备」显示的八位码。已有配对可跳过。
-3. 在 Veyra 选好采集卡的音视频源，按 ⌘⇧F 全屏。在同一局域网的手机上打开 Moonlight，添加 Mac；首次使用时，在 Mac 浏览器中打开 `https://localhost:47990` 建立管理账号并批准手机显示的四位 PIN。手柄连手机，打开 `PS5 HDMI` 开始游玩。
-4. 用完双击 `停止串流.command`。本包使用本地临时签名。首次打开如被 macOS 拦截，可在核对下载来源后使用系统「隐私与安全性」中针对此项目的「仍要打开」。
+玩家包采用本地临时签名。若 macOS 拦截首次打开，核对下载来源后可在「隐私与安全性」里对该项目选「仍要打开」。更改录制权限后，如需重启，可使用包里的停止和开始入口。
+
+## 手柄按键
+
+| 手柄操作 | PS5 动作 |
+| --- | --- |
+| 短按菜单键，随后松开 | Options |
+| 按住菜单键约一秒 | PS 键，打开控制中心 |
+| 先按住菜单键，一秒内按下左摇杆（L3） | 点击触摸板 |
+| 单按 L3 | 保留游戏原有的 L3 动作 |
+
+支持一台主机、一名玩家和一个手柄。触摸板支持点击。滑动、陀螺仪、震动和自适应扳机反馈尚未接入。
+
+开启 PS5 的待机联网与网络唤醒后，手机接入手柄时可请求唤醒处于待机的主机。
 
 ### 局域网与外网串流
 
 **在家玩**　让手机和 Mac 接入同一局域网，在 Moonlight 里添加 **Mac 的局域网 IP**。PS5 与 Mac 之间的配对和手柄回传也走局域网。在家使用无需设置域名或路由器公网入站规则。
+
+<details>
+<summary>外出游玩：公网 IPv4、IPv6 与域名设置</summary>
 
 **外出玩，先看家里的公网 IPv4。** 如果家用路由器有可从外网入站的公网 IPv4，建议先走 IPv4。在路由器上给 Mac 预留固定的局域网 IPv4，把下表的端口按协议转发到这台 Mac。手机关闭 Wi-Fi，在 Moonlight 中手动添加家里的公网 IPv4。若公网地址会变，可让 ddns-go 更新串流域名的 **A 记录**，以后在手机上填域名即可。
 
@@ -37,34 +66,22 @@ Apple Silicon、macOS 27.2 或更高版本可直接下载免编译包。[下载 
 
 调整过 Sunshine 基准端口时按实际配置换算。Sunshine 管理端 47990 和 ddns-go 管理端仅留本机。ddns-go 负责更新 DNS，串流的 TCP 和 UDP 由手机直连家庭网络。使用 Cloudflare 时，串流主机名选 **仅 DNS（灰云）**；已有网站可继续使用单独的反代域名。[ddns-go](https://github.com/jeessy2/ddns-go) · [Cloudflare DNS](https://developers.cloudflare.com/dns/proxy-status/) · [Sunshine port mappings](https://github.com/SunshineStream/Sunshine/blob/17f39afe6aa9d48ad3d977e99d6462a20236e592/src/upnp.cpp)
 
+</details>
+
 ### 可以直接复制给 Mac 上的 AI 助手
 
-> 请帮我在这台 Mac 上配置 https://github.com/Swor-dart/ps5-moonlight-macos ，目标是在手机 Moonlight 里打开 PS5 HDMI 并用手柄玩。先看 README.zh-CN.md，检查 Mac 芯片、系统版本，以及项目目录有没有可用的 build/Veyra.app 和 sunshine-ps5/Sunshine.app。优先使用 Releases 中的 macOS arm64 玩家包；只有我选择源码构建时，才按固定版本在独立目录构建，核对两个 App 的签名、包内动态库和 ps5-pair，运行离线手柄测试。保留已有设置和配对。需要授权或输入配对信息时，一次只告诉我一个本机操作，账号 ID 和 PIN 由我在本机输入。准备好后带我用开始串流.command 启动，在同一局域网连接，直到手机有画面、声音且手柄能控制 PS5。若卡住，请告诉我具体卡在哪一步。
+<details>
+<summary>展开并复制给 AI 助手</summary>
+
+> 请帮我在这台 Mac 上配置 https://github.com/Swor-dart/ps5-moonlight-macos ，目标是在手机 Moonlight 里打开 PS5 HDMI 并用手柄玩。先看 README.zh-CN.md，检查 Mac 芯片、系统版本，以及项目目录有没有可用的 build/Veyra.app 和 sunshine-ps5/Sunshine.app。优先使用 Releases 中的 macOS arm64 玩家包；只有我选择源码构建时，才按 BUILD.md 中的固定版本在独立目录构建，核对两个 App 的签名、包内动态库和 ps5-pair，运行离线手柄测试。保留已有设置和配对。需要授权或输入配对信息时，一次只告诉我一个本机操作，账号 ID 和 PIN 由我在本机输入。准备好后带我用开始串流.command 启动，在同一局域网连接，直到手机有画面、声音且手柄能控制 PS5。若缺少 Base64 Account ID，请教我如何在本机获取。若卡住，请告诉我具体卡在哪一步。
 
 > 若要外出玩，先验收局域网音画和手柄。先检查路由器 WAN IPv4、实际出口 IPv4 和上级 NAT；公网 IPv4 可入站时，确认 Mac 的局域网地址预留、TCP/UDP 端口转发和域名 A 记录。若用 IPv6，检查手机网络、Mac 的首选非临时全局地址、AAAA 和指向 Mac 的防火墙规则。使用域名时核对权威与公共 DNS，只发布已验证可用的地址族。变更 DNS 或防火墙前告诉我具体目标、端口和协议，让我确认。最后让我关闭手机 Wi-Fi，用实际地址和域名分别测试；双栈可用时比较两条路线的稳定性、延迟和丢帧。换址后复核记录及规则目标。
 
-## 这套集成做了什么
+</details>
 
-Veyra 负责采集预览和可选的画质处理，Sunshine 负责编码显示器画面和系统音频。这里提供 Veyra 的全屏、简体中文和帧时序补丁，以及 Sunshine 的单手柄 PS5 后端、配对工具和 macOS 启停脚本。PS5 后端通过 libchiaki 建立仅传控制的会话。主机明确返回待机状态时，后端可请求唤醒。
+## 开发与来源
 
-| 手柄操作 | PS5 动作 |
-| --- | --- |
-| 短按菜单键，随后松开 | Options |
-| 按住菜单键约一秒 | PS 键，打开控制中心 |
-| 先按住菜单键，一秒内按下左摇杆（L3） | 点击触摸板 |
-| 单按 L3 | 保留游戏原有的 L3 动作 |
-
-支持一台主机、一名玩家和一个手柄。触摸板支持点击。滑动、陀螺仪、震动和自适应扳机反馈尚未接入。
-
-[玩家包动态库、许可证和对应源码](BINARY-SOURCES.md)
-
-## 从源码构建
-
-自行开发或修改补丁时，请使用固定版本。[构建与离线测试](BUILD.md)
-
-## 画质
-
-在游戏预览场景里，Veyra 的 macOS 版本在超分和补帧效果上仍有改进空间。
+[从源码构建与离线测试](BUILD.md) · [玩家包动态库、许可证和对应源码](BINARY-SOURCES.md)
 
 ## 上游与许可
 

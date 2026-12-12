@@ -1,28 +1,57 @@
-# Host PS5 streaming on macOS with Sunshine and Moonlight
+<div align="center">
 
-English · [简体中文](README.zh-CN.md)
+# PS5 Moonlight for Mac
 
-Use an always-on Mac as the host to play PS5 on an iPhone or Android phone while your Windows PC stays off. An HDMI capture card brings the console’s picture and sound into the Mac. To make the game playable from the phone, the custom Sunshine backend forwards button presses and stick movements from the phone’s paired controller to the PS5 over the LAN.
+**HDMI streaming to your phone · Super resolution · Frame generation for 30 fps games · Controller input**
 
-```text
-Video and audio   PS5 → HDMI capture card → Veyra fullscreen preview → Sunshine → Moonlight
-Controller input  Bluetooth controller → phone / Moonlight → Sunshine → libchiaki → PS5
-```
+[⬇ Download for Mac](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.1/PS5-Moonlight-macOS-arm64.zip) · [First-time setup](#start-here) · [简体中文](README.zh-CN.md)
+
+</div>
+
+If official PS Remote Play drops your session or its 1080p limit leaves you wanting more control over picture quality, this project gives you another route. A capture card brings the PS5’s HDMI picture and sound into your Mac. The Mac can enhance the picture before streaming it to your phone. Pair a controller with the phone and its buttons, sticks and triggers reach the console. Your Windows PC can stay off.
+
+![PS5 HDMI enters the Mac through a capture card, video streams to the phone, and controller input returns via the Mac](assets/setup.svg)
+
+## What changes when you play?
+
+| What you notice | What you can try |
+| --- | --- |
+| The stream stutters or disconnects | **Moonlight** receives the stream on your phone. Check the Mac preview first. If it stutters too, check capture. If it looks smooth, check streaming and the network. Play over 5G has been tested. Stability against official Remote Play on the same network has yet to be measured. |
+| Map labels or subtitles look soft when enlarged | **Veyra** is the Mac app in the bundle that displays and processes the HDMI picture. Try MetalFX super resolution in its picture settings and compare lettering and edges. **The player bundle streams up to 1080p to the phone.** Upscaling takes place on the Mac before encoding. Streaming at 1440p or 4K to a phone remains unverified. |
+| Camera pans look uneven in a 30 fps game | On a supported Mac, try **2× frame generation (30→60 fps)**. Veyra creates an intermediate picture between two game frames. The 60→30 deduplication option removes repeats from a 60 Hz HDMI feed. If interpolation consistently misses the display deadline, Veyra returns to passthrough. The game still responds at its original frame rate. Ghosting and input latency need testing per game. |
+| Your mobile controller lacks a PS button or touchpad | **Sunshine** sends the picture to your phone and forwards controller input back to the PS5. Hold Menu for about a second to open Control Center. Hold Menu and click the left stick within one second for a touchpad click. |
 
 ## Start here
 
-Install Moonlight on your phone. Use the App Store for iPhone or Google Play for Android. [App Store](https://apps.apple.com/app/id1000551566) · [Google Play](https://play.google.com/store/apps/details?id=com.limelight)
+**You’ll need** a PS5, an Apple Silicon Mac running macOS 27.2 or later, a Mac-compatible HDMI video and audio capture card, an iPhone or Android phone, and a compatible controller. Connect the console, Mac and phone to the same home network for setup.
 
-For Apple Silicon running macOS 27.2 or later, download the prebuilt host. [Download the Mac player ZIP](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.1/PS5-Moonlight-macOS-arm64.zip)
+1. **Connect the capture card.** Run HDMI from the PS5 to the card’s HDMI **input**, then connect the card to your Mac over USB. If game capture shows a black screen, turn off Enable HDCP under PS5 Settings → System → HDMI. [Capture setup reference](https://help.elgato.com/hc/en-us/articles/5329003032973-Elgato-Game-Capture-HD60-X-PlayStation-5-Setup)
+2. **Get the game on your Mac.** Extract the whole player ZIP into a permanent folder and double-click `开始串流.command` (Start). Grant Veyra camera and microphone access, and Sunshine screen and system audio recording access. Select the card’s video and audio inputs in Veyra and enable audio monitoring. Once you see and hear the game, press ⌘⇧F for fullscreen. Your phone will see that entire display.
+3. **Pair the Mac with the console for controls.** On the PS5, enable Remote Play under Settings → System → Remote Play and open Link Device. On the Mac, double-click `配对PS5.command`. Enter the console’s LAN IPv4, your PSN account’s Base64 Account ID and the **eight-digit code** on the TV. Find the console address under PS5 Settings → Network → Connection Status. Skip this step if already paired. [Local tool for finding your Base64 Account ID](https://github.com/chiaki-ng/chiaki-ng/blob/43728af2e639fecb8a7af1cd68c29820a40de973/scripts/psn-account-id.py)
+4. **Pair your phone with the Mac.** Install Moonlight and add the Mac’s LAN address. Open `https://localhost:47990` in a browser on the Mac, create a local admin account on first use and approve the **four-digit PIN** shown in Moonlight. [Download for iPhone](https://apps.apple.com/app/id1000551566) · [Download for Android](https://play.google.com/store/apps/details?id=com.limelight)
+5. **Play.** Connect the controller to your phone and select **PS5 HDMI** in Moonlight. Next time, just start the Mac host and connect from the phone. Double-click `停止串流.command` (Stop) when finished.
 
-1. Extract the entire ZIP, move the folder to its permanent location and double-click `开始串流.command` (Start). Grant Sunshine screen and system audio recording access and Veyra camera and microphone access. Use the included stop and start commands if a permission change requires a restart.
-2. For a new console pairing, double-click `配对PS5.command` (Pair PS5). Enter the console’s LAN IPv4 address, your PSN account ID (eight little-endian bytes in Base64) and the eight-digit code under Settings → System → Remote Play → Link Device. Existing pairings can be reused.
-3. Select the capture card’s video and audio sources in Veyra and press ⌘⇧F. In Moonlight on the same LAN, add the Mac. On first use, open `https://localhost:47990` on the Mac, create the local admin account and approve the phone’s four-digit PIN. Pair the controller with the phone and open `PS5 HDMI`.
-4. Double-click `停止串流.command` (Stop) when finished. The apps are ad-hoc signed. If macOS blocks the first launch, verify the download source and use the system’s per-item Open Anyway option in Privacy & Security.
+The apps are ad-hoc signed. If macOS blocks the first launch, verify the download source and use the per-item Open Anyway option in Privacy & Security. Use the bundled Stop and Start commands if a permission change requires a restart.
+
+## Controller buttons
+
+| Controller gesture | PS5 action |
+| --- | --- |
+| Tap and release Menu | Options |
+| Hold Menu for about one second | PS button, opening Control Center |
+| Hold Menu, then press the left stick (L3) within one second | Touchpad click |
+| Press L3 on its own | The game's usual L3 action |
+
+The backend supports one console, one player and one controller. Touchpad clicks work. Swipes, motion input, rumble and adaptive trigger feedback are unimplemented.
+
+Enable networking and network wake in PS5 rest mode to let the host request a wake-up when a controller connects.
 
 ### LAN and internet streaming
 
 **At home**, connect your phone and Mac to the same LAN and add the **Mac’s LAN address** in Moonlight. The Mac also pairs with the PS5 and sends controller input over the LAN. LAN play needs no domain name or incoming WAN rule.
+
+<details>
+<summary>Playing away from home with public IPv4, IPv6 and DDNS</summary>
 
 **Away from home, check for public IPv4 first.** If the home router has a public IPv4 address that accepts incoming traffic, start with IPv4. Reserve a LAN IPv4 address for the Mac and forward the ports below to that address, matching each protocol. Turn off Wi-Fi on the phone and manually add the home public IPv4 address in Moonlight. If it changes, ddns-go can update the streaming hostname’s **A record** to the public IPv4 address.
 
@@ -37,34 +66,22 @@ For Apple Silicon running macOS 27.2 or later, download the prebuilt host. [Down
 
 Recalculate the ports if you changed Sunshine’s base port. Keep the Sunshine admin UI (47990) and ddns-go admin UI local. ddns-go updates DNS. Moonlight connects directly over TCP and UDP. With Cloudflare, set the streaming hostname to **DNS only (grey cloud)**. Existing websites can keep separate reverse-proxied hostnames. [ddns-go](https://github.com/jeessy2/ddns-go) · [Cloudflare DNS](https://developers.cloudflare.com/dns/proxy-status/) · [Sunshine port mappings](https://github.com/SunshineStream/Sunshine/blob/17f39afe6aa9d48ad3d977e99d6462a20236e592/src/upnp.cpp)
 
+</details>
+
 ### Paste this into an AI assistant on your Mac
 
-> Help me set up https://github.com/Swor-dart/ps5-moonlight-macos so I can open PS5 HDMI in Moonlight on my phone and play with a controller. Read README.md. Check the Mac architecture, macOS version and whether the project folder already contains working copies of build/Veyra.app and sunshine-ps5/Sunshine.app. Prefer the prebuilt macOS arm64 ZIP in Releases. If I choose a source build, build the pinned revisions in separate directories, verify both app signatures, bundled libraries and ps5-pair, and run the offline controller test. Preserve existing settings and pairings. When permissions or pairing details are needed, give me one local action at a time. I will enter my account ID and PIN locally. Help me start the host with 开始串流.command and connect on the same LAN. Verify that the phone receives picture and sound and the controller operates the PS5. If a step fails, tell me exactly where.
+<details>
+<summary>Expand and copy the setup prompt</summary>
+
+> Help me set up https://github.com/Swor-dart/ps5-moonlight-macos so I can open PS5 HDMI in Moonlight on my phone and play with a controller. Read README.md. Check the Mac architecture, macOS version and whether the project folder already contains working copies of build/Veyra.app and sunshine-ps5/Sunshine.app. Prefer the prebuilt macOS arm64 ZIP in Releases. If I choose a source build, use BUILD.md to build the pinned revisions in separate directories, verify both app signatures, bundled libraries and ps5-pair, and run the offline controller test. Preserve existing settings and pairings. When permissions or pairing details are needed, give me one local action at a time. I will enter my account ID and PIN locally. Help me start the host with 开始串流.command and connect on the same LAN. Verify that the phone receives picture and sound and the controller operates the PS5. If I need my Base64 Account ID, guide me through obtaining it locally. If a step fails, tell me exactly where.
 
 > For remote play, verify LAN picture, sound and input first. Check the router’s WAN IPv4, the actual public IPv4 and any upstream NAT. If public IPv4 accepts inbound connections, verify the Mac’s LAN reservation, TCP/UDP forwarding and DNS A record. For IPv6, check cellular IPv6, the Mac’s preferred non-temporary global address, its AAAA record and the firewall destination. For hostnames, check authoritative and public DNS and advertise only working address families. Before changing DNS or firewall settings, show me the destination, protocol and ports for approval. Have me disable Wi-Fi and test by address and hostname. If both routes work, compare stability, latency and frame drops. Recheck DNS and rule destinations after address changes.
 
-## What the integration adds
+</details>
 
-Veyra previews the capture feed and optionally processes the image. Sunshine encodes the display and streams it with system audio. This project supplies Veyra patches for fullscreen preview, Simplified Chinese and frame timing, plus a single-controller PS5 backend for Sunshine, a pairing tool and macOS launch scripts. The backend opens a control-only libchiaki session. It can request a wake-up when the console reports that it is in rest mode.
+## Development and source
 
-| Controller gesture | PS5 action |
-| --- | --- |
-| Tap and release Menu | Options |
-| Hold Menu for about one second | PS button, opening Control Center |
-| Hold Menu, then press the left stick (L3) within one second | Touchpad click |
-| Press L3 on its own | The game's usual L3 action |
-
-The backend supports one console, one player and one controller. Touchpad clicks work. Swipes, motion input, rumble and adaptive trigger feedback are unimplemented.
-
-[Runtime libraries, licenses and corresponding source](BINARY-SOURCES.md)
-
-## Building from source
-
-To develop or modify the patches, build the pinned revisions. [Build notes and offline test](BUILD.md)
-
-## Image quality
-
-There is room to improve upscaling and frame generation in Veyra for macOS when previewing games.
+[Build and offline test](BUILD.md) · [Runtime libraries, licenses and corresponding source](BINARY-SOURCES.md)
 
 ## Upstream projects and licenses
 
