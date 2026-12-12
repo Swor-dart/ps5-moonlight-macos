@@ -1,6 +1,6 @@
-# Sources and licenses for v0.1.1
+# Sources and licenses for v0.1.2
 
-This arm64 runtime contains the December 2026 integration build. The Mac deployment target of Sunshine and ps5-pair is macOS 27.2. The executables are ad-hoc signed.
+v0.1.2 updates the host configuration. Both apps and all bundled libraries are byte-for-byte identical to the v0.1.1 binaries documented below. [Current integration source and configuration](https://github.com/Swor-dart/ps5-moonlight-macos/tree/v0.1.2). The Mac deployment target of Sunshine and ps5-pair is macOS 27.2. The executables are ad-hoc signed.
 
 ## Host applications and controller backend
 

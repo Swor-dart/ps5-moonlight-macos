@@ -4,7 +4,7 @@
 
 **HDMI streaming to your phone · Super resolution · Frame generation for 30 fps games · Controller input**
 
-[⬇ Download for Mac](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.1/PS5-Moonlight-macOS-arm64.zip) · [First-time setup](#start-here) · [简体中文](README.zh-CN.md)
+[⬇ Download for Mac](https://github.com/Swor-dart/ps5-moonlight-macos/releases/download/v0.1.2/PS5-Moonlight-macOS-arm64.zip) · [First-time setup](#start-here) · [简体中文](README.zh-CN.md)
 
 </div>
 
@@ -17,7 +17,7 @@ If official PS Remote Play drops your session or its 1080p limit leaves you want
 | What you notice | What you can try |
 | --- | --- |
 | The stream stutters or disconnects | **Moonlight** receives the stream on your phone. Check the Mac preview first. If it stutters too, check capture. If it looks smooth, check streaming and the network. Play over 5G has been tested. Stability against official Remote Play on the same network has yet to be measured. |
-| Map labels or subtitles look soft when enlarged | **Veyra** is the Mac app in the bundle that displays and processes the HDMI picture. Try MetalFX super resolution in its picture settings and compare lettering and edges. **The player bundle streams up to 1080p to the phone.** Upscaling takes place on the Mac before encoding. Streaming at 1440p or 4K to a phone remains unverified. |
+| Map labels or subtitles look soft when enlarged | **Veyra** is the Mac app in the bundle that displays and processes the HDMI picture. Try MetalFX super resolution in its picture settings and compare lettering and edges. Upscaling happens on the Mac. Choose the resolution sent to the phone in Moonlight. |
 | Camera pans look uneven in a 30 fps game | On a supported Mac, try **2× frame generation (30→60 fps)**. Veyra creates an intermediate picture between two game frames. The 60→30 deduplication option removes repeats from a 60 Hz HDMI feed. If interpolation consistently misses the display deadline, Veyra returns to passthrough. The game still responds at its original frame rate. Ghosting and input latency need testing per game. |
 | Your mobile controller lacks a PS button or touchpad | **Sunshine** sends the picture to your phone and forwards controller input back to the PS5. Hold Menu for about a second to open Control Center. Hold Menu and click the left stick within one second for a touchpad click. |
 
@@ -32,6 +32,10 @@ If official PS Remote Play drops your session or its 1080p limit leaves you want
 5. **Play.** Connect the controller to your phone and select **PS5 HDMI** in Moonlight. Next time, just start the Mac host and connect from the phone. Double-click `停止串流.command` (Stop) when finished.
 
 The apps are ad-hoc signed. If macOS blocks the first launch, verify the download source and use the per-item Open Anyway option in Privacy & Security. Use the bundled Stop and Start commands if a permission change requires a restart.
+
+### Choosing picture quality on your phone
+
+Before connecting, select the resolution and video bitrate in Moonlight’s settings, then start or reconnect to the stream. As of v0.1.2 the bundled Sunshine configuration removes the previous 1080p and 12 Mbps caps. **Phone streaming has been tested at 1080p. End-to-end picture delivery at 1440p and 4K still needs verification.** Start at 1080p and increase one setting at a time as your phone and network allow. Check Moonlight’s streaming statistics for the received resolution and frame rate.
 
 ## Controller buttons
 
