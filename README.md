@@ -37,7 +37,7 @@ The apps are ad-hoc signed. If macOS blocks the first launch, verify the downloa
 
 Choose the resolution and video bitrate in Moonlight on your phone, then connect or reconnect. Starting with v0.1.2, the bundled Sunshine configuration removes the 1080p and 12 Mbps caps. For a first session, try 1080p, which has been tested on a phone.
 
-**A player has streamed gameplay to a phone with 4K selected.** Controls felt responsive, with barely perceptible input lag, but the picture stuttered. The Mac logged 3840×2160 with a 60 fps target. The frame rate received by the phone still needs measuring. The client used for this test offered no 1440p option, so that resolution remains untested.
+**A player has streamed gameplay to a phone with 4K selected.** Controls felt responsive, with barely perceptible input lag, but the picture stuttered in visually complex scenes. The Mac logged 3840×2160 with a 60 fps target. The frame rate received by the phone still needs measuring. The client used for this test offered no 1440p option, so that resolution remains untested.
 
 If 4K stutters, keep the resolution and frame rate the same and lower just the video bitrate. When playing away from home, leave headroom below your home connection’s measured upload speed. Enable the statistics overlay in Moonlight’s settings to compare network frame drops and received frame rate between runs. [Moonlight’s guide to streaming statistics](https://github.com/moonlight-stream/moonlight-docs/wiki/Frequently-Asked-Questions#what-do-the-numbers-mean-in-the-on-screen-connection-statistics)
 

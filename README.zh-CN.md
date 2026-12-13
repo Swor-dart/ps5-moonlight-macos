@@ -37,7 +37,7 @@
 
 在手机 Moonlight 里选好分辨率和视频码率，再连接或重新连接。v0.1.2 起，随包的 Sunshine 已取消 1080p 和 12 Mbps 上限。第一次玩可以从 1080p 开始，这一档已在手机上实测。
 
-**4K 已在手机上出画。** 一次实测中，玩家选择 4K 后能正常操作，体感几乎没有输入延迟，但画面会卡顿。Mac 端记录为 3840×2160、目标 60 fps；手机实际收到的帧率还需复测。这次使用的客户端没有显示 1440p 选项，该档仍待验证。
+**4K 已在手机上出画。** 一次实测中，玩家选择 4K 后能正常操作，体感几乎没有输入延迟，但遇到复杂画面时会卡顿。Mac 端记录为 3840×2160、目标 60 fps；手机实际收到的帧率还需复测。这次使用的客户端没有显示 1440p 选项，该档仍待验证。
 
 如果 4K 卡顿，先保持分辨率和帧率，只调低视频码率再试。外网游玩时，要给家里宽带的实测上传速度留出余量。打开 Moonlight 设置里的串流统计，比较两次的网络丢帧和实际帧率。[Moonlight 串流统计说明](https://github.com/moonlight-stream/moonlight-docs/wiki/Frequently-Asked-Questions#what-do-the-numbers-mean-in-the-on-screen-connection-statistics)
 
