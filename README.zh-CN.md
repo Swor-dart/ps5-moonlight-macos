@@ -35,7 +35,11 @@
 
 ### 手机画质怎么选？
 
-连接前，在手机 Moonlight 的设置里选择分辨率和视频码率，再打开或重新连接游戏。v0.1.2 起，随包的 Sunshine 配置取消了 1080p 和 12 Mbps 两项上限。**目前手机端实际验证到 1080p；1440p 和 4K 的端到端画面传输待验证。** 可以先用 1080p 玩通，再按手机解码能力和网络状况逐项调高。实际收到的分辨率和帧率可看 Moonlight 的串流统计。
+在手机 Moonlight 里选好分辨率和视频码率，再连接或重新连接。v0.1.2 起，随包的 Sunshine 已取消 1080p 和 12 Mbps 上限。第一次玩可以从 1080p 开始，这一档已在手机上实测。
+
+**4K 已在手机上出画。** 一次实测中，玩家选择 4K 后能正常操作，体感几乎没有输入延迟，但画面会卡顿。Mac 端记录为 3840×2160、目标 60 fps；手机实际收到的帧率还需复测。这次使用的客户端没有显示 1440p 选项，该档仍待验证。
+
+如果 4K 卡顿，先保持分辨率和帧率，只调低视频码率再试。外网游玩时，要给家里宽带的实测上传速度留出余量。打开 Moonlight 设置里的串流统计，比较两次的网络丢帧和实际帧率。[Moonlight 串流统计说明](https://github.com/moonlight-stream/moonlight-docs/wiki/Frequently-Asked-Questions#what-do-the-numbers-mean-in-the-on-screen-connection-statistics)
 
 ## 手柄按键
 
