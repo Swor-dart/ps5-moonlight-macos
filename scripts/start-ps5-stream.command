@@ -7,3 +7,4 @@ if [ ! -d "$veyra" ]; then echo "找不到 $veyra"; exit 1; fi
 
 "$root/scripts/start-sunshine-ps5.command"
 open --env VEYRA_FRAME_LOG=0 "$veyra"
+echo "提示：本窗口不要关闭。终端退出会连带结束 Sunshine，手机随即连不上；用完请双击 停止串流.command。"
