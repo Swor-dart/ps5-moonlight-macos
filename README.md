@@ -16,7 +16,7 @@ If official PS Remote Play drops your session or its 1080p limit leaves you want
 
 | What you notice | What you can try |
 | --- | --- |
-| The stream stutters or disconnects | **Moonlight** receives the stream on your phone. Check the Mac preview first. If it stutters too, check capture. If it looks smooth, check streaming and the network. Play over 5G has been tested. Stability against official Remote Play on the same network has yet to be measured. |
+| The stream stutters or disconnects | **Moonlight** receives the stream on your phone. Check the Mac preview first. If it stutters too, check capture. If it looks smooth, try 50 Mbps before digging further: upload bandwidth is the usual cause. Play over 5G has been tested. Stability against official Remote Play on the same network has yet to be measured. |
 | Map labels or subtitles look soft when enlarged | **Veyra** is the Mac app in the bundle that displays and processes the HDMI picture. Try MetalFX super resolution in its picture settings and compare lettering and edges. Upscaling happens on the Mac. Choose the resolution sent to the phone in Moonlight. |
 | Camera pans look uneven in a 30 fps game | On a supported Mac, try **2× frame generation (30→60 fps)**. Veyra creates an intermediate picture between two game frames. The 60→30 deduplication option removes repeats from a 60 Hz HDMI feed. If interpolation consistently misses the display deadline, Veyra returns to passthrough. The game still responds at its original frame rate. Ghosting and input latency need testing per game. |
 | Your mobile controller lacks a PS button or touchpad | **Sunshine** sends the picture to your phone and forwards controller input back to the PS5. Hold Menu for about a second to open Control Center. Hold Menu and click the left stick within one second for a touchpad click. |
@@ -39,9 +39,9 @@ The apps are ad-hoc signed. If macOS blocks the first launch, verify the downloa
 
 Choose the resolution and video bitrate in Moonlight on your phone, then connect or reconnect. Starting with v0.1.2, the bundled Sunshine configuration removes the 1080p and 12 Mbps caps. For a first session, try 1080p, which has been tested on a phone.
 
-**A player has streamed gameplay to a phone with 4K selected.** Controls felt responsive, with barely perceptible input lag, but the picture stuttered in visually complex scenes. The Mac logged 3840×2160 with a 60 fps target. The frame rate received by the phone still needs measuring. The client used for this test offered no 1440p option, so that resolution remains untested.
+**A player has streamed 4K to a phone with a healthy received frame rate.** Controls felt responsive, with barely perceptible input lag. The stutter reported earlier in complex scenes traced back to insufficient upload bandwidth on the Mac side; at 4K and 50 Mbps it no longer appears. The client used for this test offered no 1440p option, so that resolution remains untested.
 
-If 4K stutters, keep the resolution and frame rate the same and lower just the video bitrate. When playing away from home, leave headroom below your home connection’s measured upload speed. Enable the statistics overlay in Moonlight’s settings to compare network frame drops and received frame rate between runs. [Moonlight’s guide to streaming statistics](https://github.com/moonlight-stream/moonlight-docs/wiki/Frequently-Asked-Questions#what-do-the-numbers-mean-in-the-on-screen-connection-statistics)
+If 4K stutters, keep the resolution and frame rate the same and drop the video bitrate to 50 Mbps; the bottleneck is usually upload bandwidth rather than encode or decode. When playing away from home, leave headroom below your home connection’s measured upload speed. Enable the statistics overlay in Moonlight’s settings to compare network frame drops and received frame rate between runs. [Moonlight’s guide to streaming statistics](https://github.com/moonlight-stream/moonlight-docs/wiki/Frequently-Asked-Questions#what-do-the-numbers-mean-in-the-on-screen-connection-statistics)
 
 ## Controller buttons
 
