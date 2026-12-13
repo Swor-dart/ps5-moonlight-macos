@@ -44,15 +44,18 @@ if [[ ! -e "$state/apps.json" ]]; then
   mkdir -p -- "$state" && cp -n -- "$assets/apps.json" "$state/apps.json" || exit 1
 fi
 if ! touch "$LOG"; then echo "无法写入 $LOG"; exit 1; fi
+if [ ! -x /usr/bin/python3 ]; then echo '找不到 /usr/bin/python3，无法启动退出取证。'; exit 1; fi
 marker="--- Sunshine $(date '+%Y-%m-%dT%H:%M:%S%z') 启动 $$ ---"
-# Keep the log writer and Sunshine independent of the Command window.
+# supervises the log writer in a separate session, so a SIGKILL of the writer
+# still leaves a wait status in the log. Both stay independent of the window.
 if ! /usr/bin/perl -MPOSIX=setsid -e '
   my $pid = fork();
   defined $pid or die "fork: $!";
   exit 0 if $pid;
   setsid() >= 0 or die "setsid: $!";
-  exec "/bin/zsh", @ARGV or die "zsh: $!";
-' "$root/scripts/log-sunshine.zsh" "$LOG" "$marker" \
+  exec "/usr/bin/python3", @ARGV or die "python3: $!";
+' "$root/scripts/supervise-sunshine.py" "$LOG" -- \
+  /bin/zsh "$root/scripts/log-sunshine.zsh" "$LOG" "$marker" \
   "$APP" "$CONF" "log_path=$LOG" </dev/null >/dev/null 2>&1; then
   echo '无法在后台启动 Sunshine。'
   exit 1

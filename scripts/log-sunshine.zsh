@@ -13,6 +13,20 @@ touch "$log.writer.lock"
 zsystem flock -t 4 "$log.writer.lock"
 : >> "$log"
 
+pidfile="$log.wrapper.pid"
+
+supervisor_log() {
+  printf '[%s] Sunshine supervisor: %s\n' \
+    "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$1" >> "$log"
+}
+
+trap 'supervisor_log "received SIGTERM (pid $$)"; rm -f -- "$pidfile"; exit 143' TERM
+trap 'supervisor_log "received SIGINT (pid $$)"; rm -f -- "$pidfile"; exit 130' INT
+trap 'supervisor_log "received SIGHUP (pid $$)"; rm -f -- "$pidfile"; exit 129' HUP
+
+print -r -- "$$" > "$pidfile"
+supervisor_log "started pid=$$ ppid=$PPID"
+
 for file in "$log" "$log.1"; do
   if [[ -f "$file" ]] && (( $(stat -f %z "$file") > limit )); then
     recent=$(mktemp "$log.trim.XXXXXX")
@@ -39,3 +53,4 @@ size=$(stat -f %z "$log")
   print -r -- "$line" >> "$log"
   size=$((size + bytes))
 done
+supervisor_log "pipeline closed"

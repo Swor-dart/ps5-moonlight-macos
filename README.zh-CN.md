@@ -31,6 +31,8 @@
 4. **让手机连上 Mac。** 安装 Moonlight，添加 Mac 的局域网地址。在 Mac 浏览器打开 `https://localhost:47990`，首次使用按提示创建本机管理账号，再批准 Moonlight 显示的**四位 PIN**。[iPhone 下载](https://apps.apple.com/app/id1000551566) · [Android 下载](https://play.google.com/store/apps/details?id=com.limelight)
 5. **开始玩。** 手柄连手机，在 Moonlight 点 **PS5 HDMI**。下次只需在 Mac 双击开始入口，再用手机连接。用完双击 `停止串流.command`。
 
+> 从终端窗口启动后，**先双击 `停止串流.command` 再关闭终端窗口**。macOS 退出终端时会连带结束它启动的进程，跳过停止可能让 Sunshine 一起消失，手机随即连不上。
+
 玩家包采用本地临时签名。若 macOS 拦截首次打开，核对下载来源后可在「隐私与安全性」里对该项目选「仍要打开」。更改录制权限后，如需重启，可使用包里的停止和开始入口。
 
 ### 手机画质怎么选？

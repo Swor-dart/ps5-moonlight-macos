@@ -31,6 +31,8 @@ If official PS Remote Play drops your session or its 1080p limit leaves you want
 4. **Pair your phone with the Mac.** Install Moonlight and add the Mac’s LAN address. Open `https://localhost:47990` in a browser on the Mac, create a local admin account on first use and approve the **four-digit PIN** shown in Moonlight. [Download for iPhone](https://apps.apple.com/app/id1000551566) · [Download for Android](https://play.google.com/store/apps/details?id=com.limelight)
 5. **Play.** Connect the controller to your phone and select **PS5 HDMI** in Moonlight. Next time, just start the Mac host and connect from the phone. Double-click `停止串流.command` (Stop) when finished.
 
+> If you started the host from a Terminal window, run `停止串流.command` before closing that window. macOS tears down processes a terminal launched, which takes Sunshine with it and drops the phone connection.
+
 The apps are ad-hoc signed. If macOS blocks the first launch, verify the download source and use the per-item Open Anyway option in Privacy & Security. Use the bundled Stop and Start commands if a permission change requires a restart.
 
 ### Choosing picture quality on your phone
