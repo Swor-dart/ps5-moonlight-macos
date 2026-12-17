@@ -43,6 +43,16 @@
 
 如果 4K 卡顿，先保持分辨率和帧率，把视频码率降到 50 Mbps 再试——瓶颈通常在上行带宽，而不是编码或解码。外网游玩时，要给家里宽带的实测上传速度留出余量。打开 Moonlight 设置里的串流统计，比较两次的网络丢帧和实际帧率。[Moonlight 串流统计说明](https://github.com/moonlight-stream/moonlight-docs/wiki/Frequently-Asked-Questions#what-do-the-numbers-mean-in-the-on-screen-connection-statistics)
 
+## Mac 桌面与游戏串流（可选）
+
+同一份 Sunshine 也可以串流 Mac 上运行的游戏，无需 Veyra、采集卡或 PS5。双击 **`开始Mac串流.command`**，在 [Moonlight PC](https://github.com/moonlight-stream/moonlight-qt/releases/latest)（Windows 有免安装版）中添加 Mac、完成 PIN 配对，选择 `Mac Desktop` 后手动打开游戏。使用完双击 **`停止Mac串流.command`**，再关闭启动终端。与原 PS5 模式共用一个服务端口和配对身份，两种模式互斥；先停止正在运行的模式再启动另一种。错误的启停入口不会停止另一模式。
+
+- Mac 模式打开原生键鼠、关闭手柄与 PS5 转发；若鼠标或键盘无响应，检查 Sunshine 的「辅助功能」和「屏幕与系统音频录制」授权。键鼠后端与 VideoToolbox 编码已在 Mac 主机验证；Windows 客户端游戏内实际输入、鼠标视角及网络体验尚待实测。玩需要鼠标相对移动的游戏时关闭 Moonlight 的远程桌面鼠标优化。原 PS5 模式不变。
+- 推荐先在局域网用 1080p / 60 fps / 15 Mbps 和 H.264 或 HEVC 测试，再按带宽调整。Mac 桌面模式没有游戏专用反作弊兼容性保证，不包含游戏或任何绕过机制。
+- 外网没有可用公网 IPv6 或入站 IPv4 时，可在两端自行安装 [Tailscale](https://tailscale.com/kb/1017/install)，在同一私有网络内使用 Mac 的 Tailscale IP 添加主机。Tailscale 尝试直接连接，必要时走中继；中继未必适合游戏。Moonlight 本身不做 NAT 打洞。不要公开 Sunshine 管理端口 47990。桌面模式可控制整台 Mac，请仅保留自己信任的 Moonlight 配对设备。
+
+Mac 模式独立使用 `sunshine-ps5/sunshine-mac.conf` 和 `apps-mac.json`，不覆盖 PS5 配置、应用清单或配对档案。不需要从源码重新编译 Sunshine。
+
 ## 手柄按键
 
 | 手柄操作 | PS5 动作 |

@@ -3,6 +3,12 @@
 set -u
 root=$(cd -P -- "$(dirname -- "$0")/.." && pwd) || exit 1
 app="$root/sunshine-ps5/Sunshine.app/Contents/MacOS/Sunshine"
+mode=${1:-ps5}
+case "$mode" in
+  ps5) conf="$root/sunshine-ps5/sunshine.conf" ;;
+  mac) conf="$root/sunshine-ps5/sunshine-mac.conf" ;;
+  *) echo '用法：stop-sunshine-ps5.command [ps5|mac]'; exit 2 ;;
+esac
 log="$HOME/Library/Logs/sunshine-ps5.log"
 lock="$log.lock"
 if ! mkdir -p -- "${lock:h}" || ! zmodload zsh/system || ! touch "$lock" || ! zsystem flock -t 12 "$lock"; then
@@ -18,6 +24,14 @@ project_pids() {
     fi
   done
 }
+
+# 同一个二进制的两种模式互斥，错用停止入口时不要终止另一模式。
+for pid in $(project_pids); do
+  if ! /bin/ps -ww -p "$pid" -o command= | grep -Fq " $conf "; then
+    echo '另一串流模式正在运行，请使用对应的停止入口。'
+    exit 1
+  fi
+done
 
 # 先停止 Sunshine 本体，包装器随后自行退出；残留的取证进程再补一刀。
 stop_pidfile() {

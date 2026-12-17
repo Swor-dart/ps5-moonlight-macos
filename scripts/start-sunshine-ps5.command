@@ -1,5 +1,5 @@
 #!/bin/zsh
-# 手动启动 Mac 上的定制 Sunshine（PS5 手柄后端，无开机自启）。
+# 手动启动定制 Sunshine：默认 PS5，mac 模式使用原生 Mac 键鼠；无开机自启。
 # 前提：系统设置 → 隐私与安全性 → 屏幕与系统音频录制，勾选
 #   当前解压目录下 sunshine-ps5/Sunshine.app
 # 日志：~/Library/Logs/sunshine-ps5.log ；Web 面板：https://localhost:47990
@@ -8,7 +8,14 @@ umask 077
 root=$(cd -P -- "$(dirname -- "$0")/.." && pwd) || exit 1
 assets="$root/sunshine-ps5"
 APP="$assets/Sunshine.app/Contents/MacOS/Sunshine"
-CONF="$assets/sunshine.conf"
+mode=${1:-ps5}
+extra=()
+case "$mode" in
+  ps5) CONF="$assets/sunshine.conf"; label="PS5 HDMI" ;;
+  mac) CONF="$assets/sunshine-mac.conf"; label="Mac Desktop"; extra=("file_apps=$assets/apps-mac.json") ;;
+  *) echo '用法：start-sunshine-ps5.command [ps5|mac]'; exit 2 ;;
+esac
+if [[ "$mode" == mac && ! -r "$assets/apps-mac.json" ]]; then echo '缺少 Mac 应用列表。'; exit 1; fi
 LOG="$HOME/Library/Logs/sunshine-ps5.log"
 state="$HOME/.config/sunshine"
 
@@ -32,20 +39,24 @@ is_project_sunshine() {
 listeners=$(listener_pids)
 if [ -n "$listeners" ]; then
   if is_project_sunshine "$listeners"; then
-    echo "定制 Sunshine 已在运行。"
-    exit 0
+    if /bin/ps -ww -p "$listeners" -o command= | grep -Fq " $CONF "; then
+      echo "$label 模式已在运行。"
+      exit 0
+    fi
+    echo '另一串流模式已在运行，请先用对应的停止入口退出。'
+    exit 1
   fi
   echo "端口 47989 被其他程序占用。"
   lsof -nP -iTCP:47989 -sTCP:LISTEN
   exit 1
 fi
 
-if [[ ! -e "$state/apps.json" ]]; then
+if [[ "$mode" == ps5 && ! -e "$state/apps.json" ]]; then
   mkdir -p -- "$state" && cp -n -- "$assets/apps.json" "$state/apps.json" || exit 1
 fi
 if ! touch "$LOG"; then echo "无法写入 $LOG"; exit 1; fi
 if [ ! -x /usr/bin/python3 ]; then echo '找不到 /usr/bin/python3，无法启动退出取证。'; exit 1; fi
-marker="--- Sunshine $(date '+%Y-%m-%dT%H:%M:%S%z') 启动 $$ ---"
+marker="--- Sunshine $(date '+%Y-%m-%dT%H:%M:%S%z') 启动 $$ ($mode) ---"
 # supervises the log writer in a separate session, so a SIGKILL of the writer
 # still leaves a wait status in the log. Both stay independent of the window.
 if ! /usr/bin/perl -MPOSIX=setsid -e '
@@ -56,7 +67,7 @@ if ! /usr/bin/perl -MPOSIX=setsid -e '
   exec "/usr/bin/python3", @ARGV or die "python3: $!";
 ' "$root/scripts/supervise-sunshine.py" "$LOG" -- \
   /bin/zsh "$root/scripts/log-sunshine.zsh" "$LOG" "$marker" \
-  "$APP" "$CONF" "log_path=$LOG" </dev/null >/dev/null 2>&1; then
+  "$APP" "$CONF" "log_path=$LOG" "${extra[@]}" </dev/null >/dev/null 2>&1; then
   echo '无法在后台启动 Sunshine。'
   exit 1
 fi
@@ -75,7 +86,7 @@ if awk -v marker="$marker" '
   exit 2
 fi
 if is_project_sunshine "$(listener_pids)"; then
-  echo "Sunshine 已启动：https://localhost:47990（日志 $LOG）"
+  echo "Sunshine $label 已启动：https://localhost:47990（日志 $LOG）"
 else
   echo "未检测到定制 Sunshine 的监听，请在本机查看 $LOG"
   exit 1

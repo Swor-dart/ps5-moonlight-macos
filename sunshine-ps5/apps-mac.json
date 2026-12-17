@@ -1,0 +1,9 @@
+{
+  "env": {},
+  "apps": [
+    {
+      "name": "Mac Desktop",
+      "image-path": "desktop.png"
+    }
+  ]
+}

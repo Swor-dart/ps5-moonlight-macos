@@ -61,6 +61,10 @@ python3 scripts/bundle-sunshine.py "$sun_app" "$chiaki_lib" "$pair_bin" \
 codesign --verify --deep --strict "$root/sunshine-ps5/Sunshine.app"
 ```
 
+## Optional Mac desktop mode
+
+The `开始Mac串流.command` and `停止Mac串流.command` entry points use the same bundled Sunshine executable as PS5 mode with separate `sunshine-ps5/sunshine-mac.conf` and `apps-mac.json`. The launch wrapper passes the absolute application list path and rejects a running different mode; both modes share the original lock and port. No source patch beyond the existing PS5 backend is needed. Check the launch log for `keyboard = enabled`, `mouse = enabled`, `controller = disabled`, `gamepad_driver = none`, then test the real Moonlight client and confirm the original PS5 mode is still available after stopping.
+
 ## Offline test and first connection
 
 The controller test uses synthetic keys, a documentation-only console address and a substitute transport. It needs the pinned chiaki-ng headers and generated config header. It can run before pairing.

@@ -43,6 +43,16 @@ Choose the resolution and video bitrate in Moonlight on your phone, then connect
 
 If 4K stutters, keep the resolution and frame rate the same and drop the video bitrate to 50 Mbps; the bottleneck is usually upload bandwidth rather than encode or decode. When playing away from home, leave headroom below your home connection’s measured upload speed. Enable the statistics overlay in Moonlight’s settings to compare network frame drops and received frame rate between runs. [Moonlight’s guide to streaming statistics](https://github.com/moonlight-stream/moonlight-docs/wiki/Frequently-Asked-Questions#what-do-the-numbers-mean-in-the-on-screen-connection-statistics)
 
+## Mac desktop and game streaming (optional)
+
+The same Sunshine build can stream games running on the Mac itself, without Veyra, a capture card or a PS5. Double-click **`开始Mac串流.command`** (Start Mac streaming), add and PIN-pair the Mac using [Moonlight PC](https://github.com/moonlight-stream/moonlight-qt/releases/latest) (a portable Windows version is available), select `Mac Desktop`, and launch the game manually. Double-click **`停止Mac串流.command`** (Stop Mac streaming) before closing the launch terminal. Both modes share the same ports and pairing identity, so stop the current mode before starting the other. The wrong mode's start/stop entry refuses to interrupt it.
+
+- Mac mode enables native keyboard and mouse input and disables gamepads and PS5 forwarding. If input does not work, check Sunshine's macOS Accessibility and Screen & System Audio Recording permissions. The host input backend and VideoToolbox encoders have been verified; in-game Windows client input, relative mouse movement and network performance still need real-device testing. Disable Moonlight's remote desktop mouse optimization for games that capture relative motion. The PS5 mode is unchanged.
+- Start with 1080p / 60 fps / 15 Mbps and H.264 or HEVC on a LAN, then tune for your connection. No game-specific compatibility or anti-cheat bypass is provided.
+- If neither public IPv6 nor inbound public IPv4 is available, install [Tailscale](https://tailscale.com/kb/1017/install) on both endpoints, join the same private network, and add the Mac's Tailscale IP to Moonlight. Tailscale attempts direct connectivity and may fall back to a relay; relay latency and throughput may be unsuitable for gaming. Moonlight does not perform NAT hole punching by itself. Keep the Sunshine management port 47990 private. Desktop mode can control the entire Mac, so retain only trusted Moonlight clients.
+
+The Mac mode uses separate `sunshine-ps5/sunshine-mac.conf` and `apps-mac.json` files without replacing the PS5 configuration, application list or pairing state. No Sunshine rebuild is required.
+
 ## Controller buttons
 
 | Controller gesture | PS5 action |
